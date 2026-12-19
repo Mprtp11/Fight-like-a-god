@@ -1,4 +1,4 @@
-# Wukong vs Hanuman
+# Fight Like a God: Wukong vs Hanuman
 
 A 2D mobile fighting game prototype: **Sun Wukong**, the trickster Monkey King with his extending staff, against **Hanuman**, the devoted mace-wielding hero. Player vs AI. It runs in a phone browser.
 
