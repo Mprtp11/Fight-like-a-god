@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Wukong vs Hanuman greybox</title>
+<meta name="claude:search" content="A greybox prototype of a 2D mobile fighting game where the player fights an AI opponent. Two rectangle fighters, a staff-wielding monkey king and a mace-wielding monkey god, trade light and heavy attacks on a snowy mountain stage. Touch joystick and buttons for phones, keyboard for desktop, with hitbox debug view. Similar to Street Fighter or Mortal Kombat style versus fighters.">
+<style>
+html,body{margin:0;height:100%;background:#0b1118;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#rotate{display:none;position:fixed;inset:0;z-index:10;align-items:center;justify-content:center;text-align:center;padding:24px;background:#0b1118;color:#dce9f3;font:600 20px/1.4 system-ui,sans-serif}
+@media (orientation:portrait) and (max-width:900px){#rotate{display:flex}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="rotate">Turn your phone sideways to play</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"></script>
+<script>
+{
+// =====================================================================
+// CONFIG: every tunable number lives here (Balance Spec v0.1)
+// Frames are at 60 fps. Ranges are px from the fighter's centre.
+// =====================================================================
+const CONFIG = {
+  debug: true,            // hitboxes + state labels (tap HITBOX at top to toggle)
+  simMode: false,         // Phase 2: headless AI vs AI
+  difficulty: 'easy',     // easy | medium | hard
+  roundTime: 60,          // seconds
+  roundsToWin: 2,
+  inputBuffer: 6,         // frames a press is remembered
+  dashWindow: 12,         // frames for double-tap dash
+  groundY: 610, stageLeft: 40, stageRight: 1240,
+  gravity: 1.1,
+  hitScaling: { fullHits: 3, step: 0.10, min: 0.40 },
+  chars: {
+    wukong: {
+      name: 'SUN WUKONG', color: 0x6e5a33, accent: 0xd4ad44,
+      hp: 950, w: 62, h: 168,
+      walk: 5.0, backWalk: 4.0, dashSpeed: 15, dashFrames: 18,
+      jumpVy: -21, jumpVx: 6,
+      maxLights: 3,
+      moves: {
+        light:  { startup: 5,  active: 3, recovery: 9,  dmg: 28, range: 140, onBlock: -1, onHit: 4, push: 6,  hy: [0.55, 0.75] },
+        light3: { startup: 7,  active: 3, recovery: 11, dmg: 32, range: 160, onBlock: -3, onHit: 4, push: 8,  hy: [0.50, 0.75] },
+        heavy:  { startup: 13, active: 4, recovery: 18, dmg: 65, range: 260, onBlock: -6, onHit: 3, push: 16, hy: [0.45, 0.70] }
+      }
+    },
+    hanuman: {
+      name: 'HANUMAN', color: 0xd86f1e, accent: 0xf2c94c,
+      hp: 1100, w: 74, h: 178,
+      walk: 3.9, backWalk: 3.2, dashSpeed: 11, dashFrames: 24,
+      jumpVy: -23, jumpVx: 8.4,   // Big Leap: 1.4x distance
+      maxLights: 2,
+      moves: {
+        light:  { startup: 6,  active: 3, recovery: 10, dmg: 32, range: 120, onBlock: -2, onHit: 4, push: 6,  hy: [0.55, 0.75] },
+        heavy:  { startup: 16, active: 5, recovery: 20, dmg: 85, range: 200, onBlock: -8, onHit: 3, push: 18, hy: [0.35, 0.75], armour: [4, 16] }
+      }
+    }
+  },
+  ai: {
+    //            reaction  block  punish  combo  mistake  think(frames)
+    easy:   { reactionMs: 450, block: 0.20, punish: 0.10, comboLen: 2, mistake: 0.15, think: 22 },
+    medium: { reactionMs: 280, block: 0.45, punish: 0.40, comboLen: 3, mistake: 0.07, think: 12 },
+    hard:   { reactionMs: 160, block: 0.70, punish: 0.75, comboLen: 9, mistake: 0.03, think: 5 }
+  }
+};
+
+const W = 1280, H = 720, STEP = 1000 / 60;
+const blankInput = () => ({ dirX: 0, jump: false, dash: false, light: false, heavy: false, block: false });
+
+// =====================================================================
+// Fighter
+// =====================================================================
+class Fighter {
+  constructor(key, side) { this.key = key; this.c = CONFIG.chars[key]; this.reset(side); }
+  reset(side) {
+    this.side = side;
+    this.x = side === 0 ? 420 : 860; this.y = CONFIG.groundY;
+    this.vx = 0; this.vy = 0; this.pushV = 0;
+    this.facing = side === 0 ? 1 : -1;
+    this.hp = this.c.hp; this.hpTrail = this.c.hp; this.trailWait = 0;
+    this.state = 'idle'; this.t = 0; this.stun = 0;
+    this.move = null; this.moveName = null; this.mf = 0;
+    this.hasHit = false; this.attackId = 0; this.chain = 0; this.lightsUsed = 0;
+    this.armourHits = 0; this.comboHits = 0; this.flash = 0;
+    this.buf = { light: -99, heavy: -99, jump: -99, dash: -99 }; this.dashDir = 0;
+  }
+  get grounded() { return this.y >= CONFIG.groundY - 0.01; }
+  actionable() { return this.state === 'idle' || this.state === 'walk' || this.state === 'block'; }
+  phase() {
+    if (this.state !== 'attack') return null;
+    const m = this.move;
+    return this.mf < m.startup ? 'startup' : this.mf < m.startup + m.active ? 'active' : 'recovery';
+  }
+  armoured() {
+    const m = this.move;
+    return this.state === 'attack' && m.armour && this.mf >= m.armour[0] && this.mf <= m.armour[1] && this.armourHits > 0;
+  }
+  startMove(name) {
+    let n = name;
+    if (name === 'light') { if (this.lightsUsed === 2 && this.c.moves.light3) n = 'light3'; this.lightsUsed++; }
+    this.state = 'attack'; this.moveName = n; this.move = this.c.moves[n];
+    this.mf = 0; this.hasHit = false; this.attackId++;
+    this.armourHits = this.move.armour ? 1 : 0;
+    this.vx = 0;
+  }
+  hurtbox() { return { l: this.x - this.c.w / 2, r: this.x + this.c.w / 2, t: this.y - this.c.h, b: this.y }; }
+  hitbox() {
+    if (this.phase() !== 'active' || this.hasHit) return null;
+    const m = this.move, x1 = this.x + this.facing * m.range;
+    return { l: Math.min(this.x, x1), r: Math.max(this.x, x1), t: this.y - this.c.h * m.hy[1], b: this.y - this.c.h * m.hy[0] };
+  }
+}
+
+// =====================================================================
+// AI: reads the player's state from `reactionMs` ago. Never cheats.
+// =====================================================================
+class AI {
+  constructor(me, foe) { this.me = me; this.foe = foe; this.reset(); }
+  reset() { this.hist = []; this.decided = {}; this.hold = {}; this.holdT = 0; this.seq = []; }
+  snap(f) { return { x: f.x, state: f.state, phase: f.phase(), range: f.move ? f.move.range : 0, id: f.attackId }; }
+  combo() {
+    const p = CONFIG.ai[CONFIG.difficulty], c = this.me.c;
+    const full = c.maxLights === 3 ? ['light', 'light', 'light', 'heavy'] : ['light', 'light', 'heavy'];
+    let len = p.comboLen;
+    if (CONFIG.difficulty === 'medium' && Math.random() < 0.5) len = 4;
+    return full.slice(0, Math.min(len, full.length));
+  }
+  update() {
+    const p = CONFIG.ai[CONFIG.difficulty], me = this.me, inp = blankInput();
+    this.hist.push(this.snap(this.foe)); if (this.hist.length > 90) this.hist.shift();
+    const lag = Math.round(p.reactionMs * 60 / 1000);
+    const s = this.hist[Math.max(0, this.hist.length - 1 - lag)];
+    const dist = Math.abs(me.x - s.x), toward = Math.sign(s.x - me.x) || me.facing;
+
+    // keep a combo going after a confirmed hit
+    if (me.state === 'attack') {
+      if (me.hasHit && me.chain + 1 < this.seq.length && Math.random() > p.mistake) inp[this.seq[me.chain + 1]] = true;
+      return inp;
+    }
+    if (!me.actionable()) return inp;
+
+    // defend: decide once per enemy attack whether to block it
+    if (s.state === 'attack' && s.phase !== 'recovery' && dist < s.range + 60) {
+      const k = 'b' + s.id;
+      if (this.decided[k] === undefined) this.decided[k] = Math.random() < p.block;
+      if (this.decided[k]) { inp.block = true; return inp; }
+    }
+    // punish a recovering attack
+    if (s.state === 'attack' && s.phase === 'recovery' && dist < me.c.moves.light.range + 20) {
+      const k = 'p' + s.id;
+      if (this.decided[k] === undefined) this.decided[k] = Math.random() < p.punish;
+      if (this.decided[k]) { this.seq = this.combo(); inp.light = true; return inp; }
+    }
+    if (this.holdT > 0) { this.holdT--; Object.assign(inp, this.hold); return inp; }
+
+    // new plan
+    const lead = me.hp / me.c.hp - this.foe.hp / this.foe.c.hp;
+    const aggro = lead > 0.4 ? 0.5 : 1;   // ease off when well ahead
+    const lr = me.c.moves.light.range, hr = me.c.moves.heavy.range, r = Math.random();
+    let plan = {}, t = 8;
+    if (Math.random() < p.mistake) { plan = { dirX: -toward }; t = 14; }
+    else if (dist > hr + 30) plan = r < 0.10 ? { dirX: toward, jump: true } : r < 0.22 ? { dirX: toward, dash: true } : { dirX: toward };
+    else if (dist <= lr + 10 && r < 0.55 * aggro) { this.seq = this.combo(); plan = { light: true }; t = 1; }
+    else if (dist <= hr && r < 0.40 * aggro) { this.seq = ['heavy']; plan = { heavy: true }; t = 1; }
+    else if (r < 0.72) { plan = { dirX: toward }; t = 6; }
+    else if (r < 0.86) { plan = { dirX: -toward }; t = 10; }
+    Object.assign(inp, plan);
+    this.hold = { dirX: plan.dirX || 0 };       // presses fire once, movement holds
+    this.holdT = t + p.think;
+    return inp;
+  }
+}
+
+// =====================================================================
+// Touch + keyboard controls
+// =====================================================================
+class Controls {
+  constructor(scene) {
+    this.s = scene;
+    this.g = scene.add.graphics().setDepth(40);
+    scene.input.addPointer(4);
+    this.joyId = null; this.base = { x: 0, y: 0 }; this.knob = { x: 0, y: 0 };
+    this.btns = [
+      { id: 'light',   x: 1040, y: 635, r: 60, label: 'LIGHT',   on: true },
+      { id: 'heavy',   x: 1172, y: 565, r: 60, label: 'HEAVY',   on: true },
+      { id: 'block',   x: 905,  y: 660, r: 48, label: 'BLOCK',   on: true },
+      { id: 'special', x: 1052, y: 490, r: 42, label: 'SPECIAL', on: false },
+      { id: 'super',   x: 1190, y: 420, r: 42, label: 'SUPER',   on: false }
+    ];
+    this.btns.forEach(b => b.txt = scene.add.text(b.x, b.y, b.label, { fontFamily: 'system-ui,sans-serif', fontSize: b.r > 50 ? '26px' : '19px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5).setDepth(41));
+    this.prev = {}; this.prevUp = false; this.lastDir = 0; this.lastTapDir = 0; this.lastTapF = -99;
+    this.k = scene.input.keyboard.addKeys('W,A,S,D,J,K,L,UP,LEFT,RIGHT,SPACE,SHIFT');
+    this.visible = true;
+  }
+  read(frame) {
+    const inp = blankInput(), held = {};
+    const ptrs = this.s.input.manager.pointers.filter(p => p.isDown);
+    if (this.joyId !== null && !ptrs.some(p => p.id === this.joyId)) this.joyId = null;
+    for (const p of ptrs) {
+      if (p.id === this.joyId) { this.knob.x = p.x; this.knob.y = p.y; continue; }
+      const b = this.btns.find(b => Math.hypot(p.x - b.x, p.y - b.y) < b.r + 14);
+      if (b) { if (b.on) held[b.id] = true; continue; }
+      if (this.joyId === null && p.x < W * 0.5) { this.joyId = p.id; this.base = { x: p.downX, y: p.downY }; this.knob = { x: p.x, y: p.y }; }
+    }
+    let dx = 0, dy = 0;
+    if (this.joyId !== null) { dx = this.knob.x - this.base.x; dy = this.knob.y - this.base.y; }
+    let dir = Math.abs(dx) > 28 ? Math.sign(dx) : 0, up = dy < -55;
+    const k = this.k;
+    if (k.A.isDown || k.LEFT.isDown) dir = -1;
+    if (k.D.isDown || k.RIGHT.isDown) dir = 1;
+    if (k.W.isDown || k.UP.isDown || k.SPACE.isDown) up = true;
+    if (k.J.isDown) held.light = true;
+    if (k.K.isDown) held.heavy = true;
+    if (k.L.isDown || k.SHIFT.isDown) held.block = true;
+
+    inp.dirX = dir;
+    inp.jump = up && !this.prevUp;
+    inp.light = held.light && !this.prev.light;
+    inp.heavy = held.heavy && !this.prev.heavy;
+    inp.block = !!held.block;
+    if (dir !== 0 && this.lastDir === 0) {          // double-tap a direction to dash
+      if (dir === this.lastTapDir && frame - this.lastTapF <= CONFIG.dashWindow) inp.dash = true;
+      this.lastTapDir = dir; this.lastTapF = frame;
+    }
+    this.lastDir = dir; this.prevUp = up; this.prev = held; this.held = held;
+    return inp;
+  }
+  draw() {
+    const g = this.g; g.clear();
+    this.btns.forEach(b => b.txt.setVisible(this.visible));
+    if (!this.visible) return;
+    if (this.joyId !== null) {
+      g.fillStyle(0xffffff, 0.10).fillCircle(this.base.x, this.base.y, 90);
+      g.lineStyle(3, 0xffffff, 0.35).strokeCircle(this.base.x, this.base.y, 90);
+      const a = Math.atan2(this.knob.y - this.base.y, this.knob.x - this.base.x);
+      const d = Math.min(70, Math.hypot(this.knob.x - this.base.x, this.knob.y - this.base.y));
+      g.fillStyle(0xffffff, 0.45).fillCircle(this.base.x + Math.cos(a) * d, this.base.y + Math.sin(a) * d, 40);
+    } else {
+      g.lineStyle(3, 0xffffff, 0.18).strokeCircle(190, 610, 90);
+      g.fillStyle(0xffffff, 0.12).fillCircle(190, 610, 40);
+    }
+    for (const b of this.btns) {
+      const on = this.held && this.held[b.id];
+      g.fillStyle(b.on ? 0xffffff : 0x8899aa, on ? 0.5 : b.on ? 0.2 : 0.08).fillCircle(b.x, b.y, b.r);
+      g.lineStyle(3, 0xffffff, b.on ? 0.5 : 0.15).strokeCircle(b.x, b.y, b.r);
+      b.txt.setAlpha(b.on ? 1 : 0.35);
+    }
+  }
+}
+
+// =====================================================================
+// Game scene
+// =====================================================================
+class Fight extends Phaser.Scene {
+  constructor() { super('fight'); }
+  create() {
+    this.frame = 0; this.acc = 0; this.phase = 'menu';
+    this.drawBackground();
+    this.g = this.add.graphics().setDepth(10);
+    this.hud = this.add.graphics().setDepth(30);
+    const T = (x, y, s, size, extra = {}) => this.add.text(x, y, s, Object.assign({ fontFamily: 'system-ui,sans-serif', fontSize: size, fontStyle: '800', color: '#ffffff' }, extra)).setDepth(31);
+    this.nameL = T(40, 66, '', '28px'); this.nameR = T(1240, 66, '', '28px').setOrigin(1, 0);
+    this.timerTxt = T(640, 44, '60', '58px').setOrigin(0.5);
+    this.dbgTxt = T(640, 150, '', '20px', { fontStyle: '700', color: '#cfe3f2', backgroundColor: '#00000055', padding: { x: 10, y: 6 } }).setOrigin(0.5).setInteractive();
+    this.dbgTxt.on('pointerdown', () => { CONFIG.debug = !CONFIG.debug; });
+    this.comboL = T(70, 170, '', '46px', { color: '#ffd84a' }); this.comboR = T(1210, 170, '', '46px', { color: '#ffd84a' }).setOrigin(1, 0);
+    this.banner = T(640, 300, '', '96px', { stroke: '#0b1118', strokeThickness: 10 }).setOrigin(0.5).setDepth(35);
+    this.stateL = T(0, 0, '', '20px', { fontStyle: '600', color: '#ffffff', backgroundColor: '#00000088', padding: { x: 4, y: 2 } }).setOrigin(0.5, 1);
+    this.stateR = T(0, 0, '', '20px', { fontStyle: '600', color: '#ffffff', backgroundColor: '#00000088', padding: { x: 4, y: 2 } }).setOrigin(0.5, 1);
+    this.controls = new Controls(this);
+    this.buildMenu();
+    this.input.on('pointerdown', () => this.tryFullscreen());
+  }
+
+  tryFullscreen() {
+    if (this.phase === 'menu') return;
+    try { if (!this.scale.isFullscreen && this.sys.game.device.input.touch) this.scale.startFullscreen(); } catch (e) {}
+    try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {}
+  }
+
+  drawBackground() {
+    const g = this.add.graphics().setDepth(0);
+    g.fillGradientStyle(0x1d3247, 0x1d3247, 0x7d9bb3, 0x7d9bb3, 1).fillRect(0, 0, W, CONFIG.groundY);
+    g.fillStyle(0x9fb7c9, 1).fillTriangle(-80, CONFIG.groundY, 260, 250, 600, CONFIG.groundY);
+    g.fillStyle(0xb9ccd9, 1).fillTriangle(380, CONFIG.groundY, 780, 190, 1180, CONFIG.groundY);
+    g.fillStyle(0x93abbd, 1).fillTriangle(900, CONFIG.groundY, 1200, 300, 1400, CONFIG.groundY);
+    g.fillStyle(0xf2f7fa, 1).fillTriangle(700, 255, 780, 190, 850, 250);
+    g.fillStyle(0xdbe7ef, 1).fillRect(0, CONFIG.groundY, W, H - CONFIG.groundY);
+    g.fillStyle(0xc4d4df, 1).fillRect(0, CONFIG.groundY, W, 6);
+    g.fillStyle(0x56708a, 0.5).fillRect(0, 0, CONFIG.stageLeft, H).fillRect(CONFIG.stageRight, 0, W - CONFIG.stageRight, H);
+  }
+
+  // ---------------- menu ----------------
+  buildMenu() {
+    this.menu = this.add.container(0, 0).setDepth(60);
+    const bg = this.add.graphics(); bg.fillStyle(0x0b1118, 0.82).fillRect(0, 0, W, H); this.menu.add(bg);
+    const T = (y, s, size, color = '#ffffff') => this.add.text(640, y, s, { fontFamily: 'system-ui,sans-serif', fontSize: size, fontStyle: '800', color }).setOrigin(0.5);
+    this.menu.add(T(150, 'WUKONG  vs  HANUMAN', '64px'));
+    this.menu.add(T(215, 'Greybox prototype · Phase 1', '22px', '#9fb7c9'));
+    const btn = (x, y, w, h, label, fill, cb) => {
+      const r = this.add.rectangle(x, y, w, h, fill).setInteractive({ useHandCursor: true });
+      const t = this.add.text(x, y, label, { fontFamily: 'system-ui,sans-serif', fontSize: '26px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5);
+      r.on('pointerup', cb); this.menu.add([r, t]); return t;
+    };
+    btn(420, 360, 380, 110, 'PLAY AS WUKONG', CONFIG.chars.wukong.color, () => this.startMatch('wukong'));
+    btn(860, 360, 380, 110, 'PLAY AS HANUMAN', CONFIG.chars.hanuman.color, () => this.startMatch('hanuman'));
+    this.diffTxt = btn(640, 500, 380, 70, '', 0x2b4560, () => {
+      const order = ['easy', 'medium', 'hard'];
+      CONFIG.difficulty = order[(order.indexOf(CONFIG.difficulty) + 1) % 3];
+      this.updateDiff(); saveState();
+    });
+    this.updateDiff();
+    this.menu.add(T(596, 'Left thumb: drag = move · flick up = jump · double-tap = dash', '24px', '#cfe3f2'));
+    this.menu.add(T(634, 'Keyboard: A/D move · W jump · J light · K heavy · L block', '22px', '#cfe3f2'));
+    this.menu.add(T(672, 'Combos: Wukong L-L-L-H · Hanuman L-L-H (gold flash = armour)', '22px', '#9fb7c9'));
+  }
+  updateDiff() { this.diffTxt.setText('AI: ' + CONFIG.difficulty.toUpperCase() + '  ▸'); }
+
+  startMatch(pick) {
+    this.tryFullscreenNow();
+    this.pick = pick;
+    this.p1 = new Fighter(pick, 0);
+    this.p2 = new Fighter(pick === 'wukong' ? 'hanuman' : 'wukong', 1);
+    this.ai = new AI(this.p2, this.p1);
+    this.wins = [0, 0]; this.round = 1;
+    this.menu.setVisible(false);
+    if (this.result) { this.result.destroy(); this.result = null; }
+    this.startRound();
+  }
+  tryFullscreenNow() { this.phase = 'starting'; this.tryFullscreen(); }
+
+  startRound() {
+    this.p1.reset(0); this.p2.reset(1); this.ai.reset();
+    this.timer = CONFIG.roundTime * 60; this.phase = 'intro'; this.phaseT = 0;
+    this.nameL.setText(this.p1.c.name + '  (YOU)'); this.nameR.setText('(AI)  ' + this.p2.c.name);
+  }
+
+  // ---------------- main loop ----------------
+  update(time, delta) {
+    this.acc += Math.min(delta, 100);
+    while (this.acc >= STEP) { this.step(); this.acc -= STEP; }
+    this.render();
+  }
+
+  step() {
+    this.frame++;
+    if (this.phase === 'menu' || this.phase === 'over' || !this.p1) { this.controls.read(this.frame); return; }
+    let i1 = this.controls.read(this.frame), i2 = blankInput();
+    if (this.phase === 'fight') i2 = this.ai.update(); else i1 = blankInput();
+
+    if (this.phase === 'intro') {
+      this.phaseT++;
+      this.banner.setText(this.phaseT < 60 ? 'ROUND ' + this.round : 'FIGHT!');
+      if (this.phaseT >= 100) { this.phase = 'fight'; this.banner.setText(''); }
+    }
+
+    this.updateFighter(this.p1, i1, this.p2);
+    this.updateFighter(this.p2, i2, this.p1);
+    this.checkHit(this.p1, this.p2);
+    this.checkHit(this.p2, this.p1);
+    this.separate();
+
+    if (this.phase === 'fight') {
+      this.timer--;
+      if (this.p1.hp <= 0 || this.p2.hp <= 0 || this.timer <= 0) this.endRound();
+    } else if (this.phase === 'ko') {
+      this.phaseT++;
+      if (this.phaseT >= 150) {
+        if (this.wins[0] >= CONFIG.roundsToWin || this.wins[1] >= CONFIG.roundsToWin) this.showResult();
+        else { this.round++; this.startRound(); }
+      }
+    }
+  }
+
+  updateFighter(f, inp, foe) {
+    const c = f.c, F = this.frame;
+    if (inp.light) f.buf.light = F;
+    if (inp.heavy) f.buf.heavy = F;
+    if (inp.jump) f.buf.jump = F;
+    if (inp.dash) { f.buf.dash = F; f.dashDir = inp.dirX; }
+    const buffered = k => F - f.buf[k] <= CONFIG.inputBuffer;
+    const consume = k => { f.buf[k] = -99; };
+    f.t++; if (f.flash > 0) f.flash--;
+
+    switch (f.state) {
+      case 'hitstun': case 'blockstun':
+        if (--f.stun <= 0) { if (f.state === 'hitstun') f.comboHits = 0; f.state = 'idle'; }
+        break;
+      case 'airhit':
+        if (f.grounded && f.vy >= 0) { f.state = 'hitstun'; f.stun = 14; f.vx = 0; }
+        break;
+      case 'attack': {
+        const m = f.move; f.mf++;
+        // chain cancel after the hit lands (on hit or block)
+        if (f.hasHit && f.mf > m.startup) {
+          const isLight = f.moveName === 'light' || f.moveName === 'light3';
+          if (isLight && buffered('light') && f.lightsUsed < c.maxLights) { consume('light'); f.chain++; f.startMove('light'); break; }
+          if (isLight && buffered('heavy')) { consume('heavy'); f.chain++; f.startMove('heavy'); break; }
+        }
+        if (f.mf >= m.startup + m.active + m.recovery) { f.state = 'idle'; f.chain = 0; f.lightsUsed = 0; }
+        break;
+      }
+      case 'dash':
+        f.vx = f.dashDir * c.dashSpeed * (f.t < c.dashFrames * 0.6 ? 1 : 0.4);
+        if (f.t >= c.dashFrames) { f.state = 'idle'; f.vx = 0; }
+        break;
+      case 'jump':
+        if (f.grounded && f.vy >= 0) { f.state = 'land'; f.t = 0; f.vx = 0; }
+        break;
+      case 'land': if (f.t >= 4) f.state = 'idle'; break;
+      case 'ko': f.vx *= 0.9; break;
+    }
+
+    if (f.actionable() && f.state !== 'ko') {
+      f.chain = 0; f.lightsUsed = 0;
+      if (f.grounded) f.facing = Math.sign(foe.x - f.x) || f.facing;
+      if (buffered('light')) { consume('light'); f.startMove('light'); }
+      else if (buffered('heavy')) { consume('heavy'); f.startMove('heavy'); }
+      else if (buffered('jump') && f.grounded) { consume('jump'); f.state = 'jump'; f.t = 0; f.vy = c.jumpVy; f.vx = inp.dirX * c.jumpVx; }
+      else if (buffered('dash') && f.dashDir !== 0) { consume('dash'); f.state = 'dash'; f.t = 0; }
+      else if (inp.block) { f.state = 'block'; f.vx = 0; }
+      else if (inp.dirX !== 0) { f.state = 'walk'; f.vx = inp.dirX * (inp.dirX === f.facing ? c.walk : c.backWalk); }
+      else { f.state = 'idle'; f.vx = 0; }
+    }
+
+    // physics
+    if (!f.grounded || f.vy < 0) { f.vy += CONFIG.gravity; }
+    f.x += f.vx + f.pushV; f.y += f.vy; f.pushV *= 0.78;
+    if (Math.abs(f.pushV) < 0.2) f.pushV = 0;
+    if (f.y >= CONFIG.groundY) { f.y = CONFIG.groundY; if (f.vy > 0) f.vy = 0; }
+    const half = c.w / 2;
+    f.x = Phaser.Math.Clamp(f.x, CONFIG.stageLeft + half, CONFIG.stageRight - half);
+
+    // health trail
+    if (f.hpTrail > f.hp) { if (f.trailWait > 0) f.trailWait--; else f.hpTrail = Math.max(f.hp, f.hpTrail - 6); }
+  }
+
+  checkHit(a, d) {
+    const hb = a.hitbox(); if (!hb || d.state === 'ko') return;
+    const hu = d.hurtbox();
+    if (hb.r < hu.l || hb.l > hu.r || hb.b < hu.t || hb.t > hu.b) return;
+    const m = a.move;
+    a.hasHit = true;
+    const remaining = (m.active - (a.mf - m.startup) - 1) + m.recovery;
+    const atWall = d.x - d.c.w / 2 <= CONFIG.stageLeft + 2 || d.x + d.c.w / 2 >= CONFIG.stageRight - 2;
+    const push = v => { if (atWall) a.pushV = -a.facing * v; else d.pushV = a.facing * v; };
+
+    // armour: take the damage, ignore the stun
+    if (d.armoured()) {
+      d.armourHits--; this.damage(d, m.dmg, false); d.flash = 8; push(m.push * 0.5); return;
+    }
+    // block
+    if ((d.state === 'block' || d.state === 'blockstun') && d.grounded) {
+      d.state = 'blockstun'; d.stun = Math.max(1, remaining + m.onBlock); push(m.push); return;
+    }
+    // hit
+    const hs = CONFIG.hitScaling;
+    const scale = d.comboHits < hs.fullHits ? 1 : Math.max(hs.min, 1 - hs.step * (d.comboHits - hs.fullHits + 1));
+    d.comboHits++;
+    this.damage(d, Math.round(m.dmg * scale), true);
+    d.flash = 6; d.move = null;
+    if (d.hp <= 0) { d.state = 'ko'; d.vx = a.facing * 6; return; }
+    if (d.grounded) { d.state = 'hitstun'; d.stun = remaining + m.onHit; push(m.push); }
+    else { d.state = 'airhit'; d.vy = -7; d.vx = a.facing * 5; }
+  }
+
+  damage(d, n, combo) {
+    d.hp = Math.max(0, d.hp - n);
+    d.trailWait = 30;
+  }
+
+  separate() {
+    const a = this.p1, b = this.p2;
+    if (!a.grounded || !b.grounded) return;
+    const min = (a.c.w + b.c.w) / 2, gap = Math.abs(a.x - b.x);
+    if (gap < min) {
+      const push = (min - gap) / 2, dir = Math.sign(a.x - b.x) || (a.side === 0 ? -1 : 1);
+      a.x += dir * push; b.x -= dir * push;
+      [a, b].forEach(f => f.x = Phaser.Math.Clamp(f.x, CONFIG.stageLeft + f.c.w / 2, CONFIG.stageRight - f.c.w / 2));
+    }
+  }
+
+  endRound() {
+    const r1 = this.p1.hp / this.p1.c.hp, r2 = this.p2.hp / this.p2.c.hp;
+    let text = this.timer <= 0 ? 'TIME' : 'K.O.';
+    if (r1 > r2) this.wins[0]++; else if (r2 > r1) this.wins[1]++; else text = 'DRAW';
+    this.phase = 'ko'; this.phaseT = 0; this.banner.setText(text);
+  }
+
+  showResult() {
+    this.phase = 'over';
+    const won = this.wins[0] > this.wins[1];
+    this.banner.setText('');
+    this.result = this.add.container(0, 0).setDepth(60);
+    const bg = this.add.graphics(); bg.fillStyle(0x0b1118, 0.8).fillRect(0, 0, W, H);
+    const t = this.add.text(640, 250, won ? 'YOU WIN' : 'YOU LOSE', { fontFamily: 'system-ui,sans-serif', fontSize: '88px', fontStyle: '800', color: won ? '#ffd84a' : '#ffffff' }).setOrigin(0.5);
+    const s = this.add.text(640, 330, this.wins[0] + ' – ' + this.wins[1] + '  vs ' + CONFIG.difficulty.toUpperCase() + ' AI', { fontFamily: 'system-ui,sans-serif', fontSize: '26px', fontStyle: '700', color: '#cfe3f2' }).setOrigin(0.5);
+    this.result.add([bg, t, s]);
+    const btn = (x, label, cb) => {
+      const r = this.add.rectangle(x, 450, 300, 90, 0x2b4560).setInteractive({ useHandCursor: true });
+      const l = this.add.text(x, 450, label, { fontFamily: 'system-ui,sans-serif', fontSize: '26px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5);
+      r.on('pointerup', cb); this.result.add([r, l]);
+    };
+    btn(470, 'REMATCH', () => this.startMatch(this.pick));
+    btn(810, 'MENU', () => { this.result.destroy(); this.result = null; this.phase = 'menu'; this.menu.setVisible(true); });
+  }
+
+  // ---------------- drawing ----------------
+  render() {
+    const g = this.g; g.clear();
+    const showGame = !!this.p1;
+    this.controls.visible = this.phase !== 'menu' && this.phase !== 'over';
+    this.controls.draw();
+    this.dbgTxt.setVisible(showGame && this.phase !== 'menu').setText('HITBOX: ' + (CONFIG.debug ? 'ON' : 'OFF'));
+    [this.nameL, this.nameR, this.timerTxt].forEach(t => t.setVisible(showGame));
+    this.stateL.setVisible(false); this.stateR.setVisible(false);
+    this.hud.clear();
+    if (!showGame) return;
+
+    [this.p1, this.p2].forEach(f => this.drawFighter(g, f));
+    if (CONFIG.debug) {
+      [[this.p1, this.stateL], [this.p2, this.stateR]].forEach(([f, txt]) => {
+        const hu = f.hurtbox(); g.lineStyle(2, 0x3ddc84, 1).strokeRect(hu.l, hu.t, hu.r - hu.l, hu.b - hu.t);
+        const hb = f.hitbox(); if (hb) g.lineStyle(3, 0xff3b30, 1).strokeRect(hb.l, hb.t, hb.r - hb.l, hb.b - hb.t);
+        let label = f.state; if (f.state === 'attack') label = f.moveName + ' ' + f.phase() + ' ' + f.mf;
+        if (f.state === 'hitstun' || f.state === 'blockstun') label += ' ' + f.stun;
+        txt.setVisible(true).setText(label).setPosition(f.x, hu.t - 8);
+      });
+    }
+    this.drawHud();
+  }
+
+  drawFighter(g, f) {
+    const c = f.c, hu = f.hurtbox(), w = c.w, h = c.h;
+    let col = c.color;
+    if (f.flash > 0) col = f.armoured() || (f.state === 'attack' && f.move && f.move.armour) ? 0xfff1a8 : 0xffffff;
+    if (f.state === 'ko') col = 0x555555;
+    // shadow
+    g.fillStyle(0x000000, 0.18).fillEllipse(f.x, CONFIG.groundY + 4, w * 1.3, 14);
+    const crouch = f.state === 'hitstun' ? 8 : 0, top = hu.t + crouch;
+    g.fillStyle(col, 1).fillRect(hu.l, top, w, h - crouch);
+    // head + facing marker
+    g.fillStyle(c.accent, 1).fillRect(f.x - w * 0.28, top + 8, w * 0.56, 30);
+    g.fillStyle(0x111111, 1).fillRect(f.x + f.facing * w * 0.12 - 4, top + 18, 8, 8);
+    // armour glow
+    if (f.armoured()) { g.lineStyle(4, 0xf2c94c, 1).strokeRect(hu.l - 4, top - 4, w + 8, h - crouch + 8); }
+    // block shield
+    if (f.state === 'block' || f.state === 'blockstun') { g.fillStyle(0x7fc8ff, 0.7).fillRect(f.x + f.facing * (w / 2 + 4) - 6, top + 20, 12, h * 0.7); }
+    // weapon reach during attack
+    if (f.state === 'attack') {
+      const m = f.move, ph = f.phase();
+      const y0 = f.y - h * m.hy[1], y1 = f.y - h * m.hy[0], len = ph === 'startup' ? m.range * 0.35 : ph === 'active' ? m.range : m.range * 0.6;
+      const alpha = ph === 'active' ? 1 : 0.45, thick = Math.max(10, (y1 - y0) * 0.45);
+      const x0 = f.facing > 0 ? f.x : f.x - len;
+      g.fillStyle(c.accent, alpha).fillRect(x0, (y0 + y1) / 2 - thick / 2, len, thick);
+    }
+  }
+
+  drawHud() {
+    const hd = this.hud, bw = 520, bh = 34, y = 24;
+    const bar = (f, x, flip) => { /* 34px tall for phones */
+      const pct = f.hp / f.c.hp, trail = f.hpTrail / f.c.hp;
+      hd.fillStyle(0x000000, 0.55).fillRect(x - 3, y - 3, bw + 6, bh + 6);
+      hd.fillStyle(0xb3261e, 1).fillRect(flip ? x + bw * (1 - trail) : x, y, bw * trail, bh);
+      hd.fillStyle(pct > 0.3 ? 0xf2c94c : 0xff7a59, 1).fillRect(flip ? x + bw * (1 - pct) : x, y, bw * pct, bh);
+    };
+    bar(this.p1, 40, false); bar(this.p2, 1240 - bw, true);
+    for (let i = 0; i < CONFIG.roundsToWin; i++) {
+      hd.fillStyle(i < this.wins[0] ? 0xffd84a : 0x000000, i < this.wins[0] ? 1 : 0.4).fillCircle(530 - i * 30, 120, 11);
+      hd.fillStyle(i < this.wins[1] ? 0xffd84a : 0x000000, i < this.wins[1] ? 1 : 0.4).fillCircle(750 + i * 30, 120, 11);
+    }
+    this.timerTxt.setText(String(Math.max(0, Math.ceil(this.timer / 60))));
+    this.comboL.setText(this.p2.comboHits >= 2 ? this.p2.comboHits + ' HITS' : '');
+    this.comboR.setText(this.p1.comboHits >= 2 ? this.p1.comboHits + ' HITS' : '');
+  }
+}
+
+// keep menu choices across reloads
+function saveState() { try { window.claude?.hot?.snapshot(() => ({ difficulty: CONFIG.difficulty, debug: CONFIG.debug })); } catch (e) {} }
+function start(data) {
+  if (data && data.difficulty) CONFIG.difficulty = data.difficulty;
+  if (data && typeof data.debug === 'boolean') CONFIG.debug = data.debug;
+  saveState();
+  new Phaser.Game({
+    type: Phaser.AUTO, width: W, height: H, backgroundColor: '#0b1118',
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    input: { activePointers: 5 },
+    render: { antialias: true },
+    scene: [Fight]
+  });
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
