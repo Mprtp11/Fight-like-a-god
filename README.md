@@ -13,6 +13,10 @@ A 2D mobile fighting game prototype: **Sun Wukong**, the trickster Monkey King w
 | Light 2: upward flick | Hand-painted, 6 drawings | 5 / 3 / 9 |
 | Light 3: spinning tail whip | Hand-painted, 9 drawings | 9 / 3 / 13 |
 | Heavy: long staff thrust | Hand-painted, 6 drawings | 15 / 4 / 20 |
+| Hit reaction + block | Hand-painted, 4 drawings | impact pose holds through hit-stop |
+| Jump | Hand-painted, 5 drawings | take-off, rise, tuck, fall (by vertical speed), land |
+| Dash | Hand-painted, 3 drawings | burst, flying, brake |
+| KO | Hand-painted, 5 drawings | knocked back, falling, impact, lying still |
 
 Each attack's drawings are driven by the move's own frame counter, so the art always matches startup / active / recovery, and every hitbox was set from where the painted weapon actually reaches.
 
@@ -50,7 +54,7 @@ Design docs:
 
 ## Roadmap
 1. ✅ **Greybox:** movement, light/heavy, block, health, rounds, AI
-1.5 🟡 **Art test:** Wukong idle, walk and full L-L-L-H combo painted ✅ · next: hit reaction, block, jump, dash, KO, hit-stop, then Hanuman
+1.5 🟡 **Art test:** Wukong fully painted for every current move ✅ · hit-stop ✅ · next: Hanuman (gada model sheet first)
 2. **Full systems:** specials, meter, super, throws, launcher, Medium/Hard AI tuning, AI-vs-AI balance simulation
 3. **Juice:** hitstop, screen shake, particles, KO slow-motion, sound
 4. **Art and spectacle:** 2D sprites, Weapon Clash, Tail Lock, stage transition
