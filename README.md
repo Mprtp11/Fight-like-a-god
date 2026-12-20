@@ -17,7 +17,11 @@ A 2D mobile fighting game prototype: **Sun Wukong**, the trickster Monkey King w
 Each attack's drawings are driven by the move's own frame counter, so the art always matches startup / active / recovery, and every hitbox was set from where the painted weapon actually reaches.
 
 ## Play it
-Open `index.html` in a browser (works locally, no build step). On a phone, turn it sideways.
+**https://mprtp11.github.io/Fight-like-a-god/** (or open `index.html` locally, no build step). On a phone, turn it sideways.
+
+**Full screen:**
+- **Android / desktop:** the first tap goes full screen and it stays until you escape (Esc or back). The ⛶ button brings it back.
+- **iPhone:** Safari doesn't allow full screen for web pages, so install it: tap **Share → Add to Home Screen** and open it from the home screen icon. It then always opens full screen with no browser bars.
 
 | Action | Phone | Keyboard |
 |---|---|---|

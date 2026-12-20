@@ -2,18 +2,70 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!-- Installable: "Add to Home Screen" opens the game full screen with no browser bars (the only way on iPhone) -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fight Like a God">
+<meta name="theme-color" content="#0b1118">
 <title>Wukong vs Hanuman greybox</title>
 <meta name="claude:search" content="A greybox prototype of a 2D mobile fighting game where the player fights an AI opponent. Two rectangle fighters, a staff-wielding monkey king and a mace-wielding monkey god, trade light and heavy attacks on a snowy mountain stage. Touch joystick and buttons for phones, keyboard for desktop, with hitbox debug view. Similar to Street Fighter or Mortal Kombat style versus fighters.">
 <style>
 html,body{margin:0;height:100%;background:#0b1118;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #rotate{display:none;position:fixed;inset:0;z-index:10;align-items:center;justify-content:center;text-align:center;padding:24px;background:#0b1118;color:#dce9f3;font:600 20px/1.4 system-ui,sans-serif}
 @media (orientation:portrait) and (max-width:900px){#rotate{display:flex}}
+#fsBtn{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:20;display:none;width:44px;height:44px;border:0;border-radius:10px;background:#141b2dcc;color:#e8b23a;font:700 22px/44px system-ui,sans-serif;cursor:pointer}
+#iosHint{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:none;max-width:min(92vw,640px);padding:12px 16px;border-radius:12px;background:#141b2df2;color:#dce9f3;font:600 15px/1.4 system-ui,sans-serif;box-shadow:0 4px 18px #0008;align-items:center;gap:12px}
+#iosHint b{color:#e8b23a}
+#iosHint button{flex:none;border:0;border-radius:8px;padding:8px 14px;background:#e8b23a;color:#141b2d;font:700 15px system-ui,sans-serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div id="rotate">Turn your phone sideways to play</div>
+<button id="fsBtn" aria-label="Go full screen" title="Full screen">⛶</button>
+<div id="iosHint" role="note"><span>For full screen on iPhone: tap <b>Share</b> then <b>Add to Home Screen</b>, and open the game from your home screen.</span><button id="iosHintOk">OK</button></div>
+<script>
+// Full screen: the first tap anywhere enters it, and it stays until the player escapes (Esc / back / swipe).
+// After an escape we don't force it again; the ⛶ button brings it back. iPhone Safari has no full-screen API,
+// so there we show how to install the game, which then always opens full screen.
+(() => {
+  const d = document, el = d.documentElement;
+  const supported = !!(d.fullscreenEnabled || d.webkitFullscreenEnabled);
+  const active = () => !!(d.fullscreenElement || d.webkitFullscreenElement);
+  const installed = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const btn = d.getElementById('fsBtn'), hint = d.getElementById('iosHint');
+  let escaped = false, wasActive = false;
+  const lockLandscape = () => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };
+  const enter = () => {
+    if (!supported || active() || installed) return;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    try { const p = req.call(el, { navigationUI: 'hide' }); if (p && p.then) p.then(lockLandscape).catch(() => {}); else lockLandscape(); } catch (e) {}
+  };
+  const sync = () => {
+    const on = active();
+    if (wasActive && !on) escaped = true;          // the player left full screen on purpose
+    wasActive = on;
+    btn.style.display = supported && !on && !installed && escaped ? 'block' : 'none';
+  };
+  d.addEventListener('fullscreenchange', sync); d.addEventListener('webkitfullscreenchange', sync);
+  const firstTap = (e) => { if (e.target === btn) return; if (!escaped) enter(); };
+  d.addEventListener('pointerup', firstTap, true); d.addEventListener('touchend', firstTap, true);
+  btn.addEventListener('click', (e) => { e.stopPropagation(); escaped = false; enter(); });
+  if (isIOS && !supported && !installed) {
+    let seen = false; try { seen = sessionStorage.getItem('fsHintSeen') === '1'; } catch (e) {}
+    if (!seen) hint.style.display = 'flex';
+    d.getElementById('iosHintOk').addEventListener('click', (e) => { e.stopPropagation(); hint.style.display = 'none'; try { sessionStorage.setItem('fsHintSeen', '1'); } catch (er) {} });
+  }
+  if (installed) lockLandscape();
+  window.__fs = { enter, active };
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"></script>
 <script>
 {
@@ -60,6 +112,7 @@ const CONFIG = {
     }
   },
   // Phase 1.5 art test: painted Wukong sprites (idle on ones, Light 1 on twos)
+  artVersion: '2026-12-20c',   // bump when sprites change so phones don't show cached art
   art: {
     wukong: {
       scale: 1,               // sheets are pre-scaled so the body matches the 168 px hurtbox
@@ -280,12 +333,9 @@ class Fight extends Phaser.Scene {
   preload() {
     const a = CONFIG.art.wukong;
     this.load.on('loaderror', () => { this.artFailed = true; });
-    a.idle.keys.forEach((k, i) => this.load.spritesheet(k, a.idle.file[i], { frameWidth: a.idle.fw, frameHeight: a.idle.fh }));
-    this.load.spritesheet(a.heavy.key, a.heavy.file, { frameWidth: a.heavy.fw, frameHeight: a.heavy.fh });
-    this.load.spritesheet(a.light.key, a.light.file, { frameWidth: a.light.fw, frameHeight: a.light.fh });
-    this.load.spritesheet(a.walk.key, a.walk.file, { frameWidth: a.walk.fw, frameHeight: a.walk.fh });
-    this.load.spritesheet(a.light2.key, a.light2.file, { frameWidth: a.light2.fw, frameHeight: a.light2.fh });
-    this.load.spritesheet(a.light3.key, a.light3.file, { frameWidth: a.light3.fw, frameHeight: a.light3.fh });
+    const v = '?v=' + CONFIG.artVersion, sheet = (key, file, o) => this.load.spritesheet(key, file + v, { frameWidth: o.fw, frameHeight: o.fh });
+    a.idle.keys.forEach((k, i) => sheet(k, a.idle.file[i], a.idle));
+    ['heavy', 'light', 'light2', 'light3', 'walk'].forEach(n => sheet(a[n].key, a[n].file, a[n]));
   }
   create() {
     this.frame = 0; this.acc = 0; this.phase = 'menu';
@@ -309,11 +359,7 @@ class Fight extends Phaser.Scene {
     this.input.on('pointerdown', () => this.tryFullscreen());
   }
 
-  tryFullscreen() {
-    if (this.phase === 'menu') return;
-    try { if (!this.scale.isFullscreen && this.sys.game.device.input.touch) this.scale.startFullscreen(); } catch (e) {}
-    try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {}
-  }
+  tryFullscreen() { /* handled by the page-level full-screen script (first tap, until the player escapes) */ }
 
   drawBackground() {
     const g = this.add.graphics().setDepth(0);
