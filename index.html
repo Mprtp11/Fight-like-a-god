@@ -84,6 +84,8 @@ const CONFIG = {
   groundY: 610, stageLeft: 40, stageRight: 1240,
   gravity: 1.1,
   hitScaling: { fullHits: 3, step: 0.10, min: 0.40 },
+  // hit-stop: both fighters freeze on contact so every hit reads (frames at 60 fps). Inputs pressed during the freeze are kept.
+  hitstop: { light: 7, heavy: 11, block: 4, armour: 6, shake: 4 },
   chars: {
     wukong: {
       name: 'SUN WUKONG', color: 0x6e5a33, accent: 0xd4ad44,
@@ -413,6 +415,7 @@ class Fight extends Phaser.Scene {
   tryFullscreenNow() { this.phase = 'starting'; this.tryFullscreen(); }
 
   startRound() {
+    this.hitstop = 0; this.shakeTarget = null;
     this.p1.reset(0); this.p2.reset(1); this.ai.reset();
     this.timer = CONFIG.roundTime * 60; this.phase = 'intro'; this.phaseT = 0;
     this.nameL.setText(this.p1.c.name + '  (YOU)'); this.nameR.setText('(AI)  ' + this.p2.c.name);
@@ -426,6 +429,12 @@ class Fight extends Phaser.Scene {
   }
 
   step() {
+    if (this.hitstop > 0 && this.p1) {          // frozen: nothing moves, timers and animations pause, presses are buffered
+      this.hitstop--;
+      const i1 = this.controls.read(this.frame);
+      ['light', 'heavy', 'jump'].forEach(k => { if (i1[k]) this.p1.buf[k] = this.frame; });
+      return;
+    }
     this.frame++;
     if (this.phase === 'menu' || this.phase === 'over' || !this.p1) { this.controls.read(this.frame); return; }
     let i1 = this.controls.read(this.frame), i2 = blankInput();
@@ -529,11 +538,15 @@ class Fight extends Phaser.Scene {
     const push = v => { if (atWall) a.pushV = -a.facing * v; else d.pushV = a.facing * v; };
 
     // armour: take the damage, ignore the stun
+    const hsc = CONFIG.hitstop, heavyHit = a.moveName.startsWith('heavy');
+    this.shakeTarget = d;
     if (d.armoured()) {
+      this.hitstop = hsc.armour;
       d.armourHits--; this.damage(d, m.dmg, false); d.flash = 8; push(m.push * 0.5); return;
     }
     // block
     if ((d.state === 'block' || d.state === 'blockstun') && d.grounded) {
+      this.hitstop = hsc.block;
       d.state = 'blockstun'; d.stun = Math.max(1, remaining + m.onBlock); push(m.push); return;
     }
     // hit
@@ -541,6 +554,7 @@ class Fight extends Phaser.Scene {
     const scale = d.comboHits < hs.fullHits ? 1 : Math.max(hs.min, 1 - hs.step * (d.comboHits - hs.fullHits + 1));
     d.comboHits++;
     this.damage(d, Math.round(m.dmg * scale), true);
+    this.hitstop = heavyHit ? hsc.heavy : hsc.light;
     d.flash = 6; d.move = null;
     if (d.hp <= 0) { d.state = 'ko'; d.vx = a.facing * 6; return; }
     if (d.grounded) { d.state = 'hitstun'; d.stun = remaining + m.onHit; push(m.push); }
@@ -642,6 +656,8 @@ class Fight extends Phaser.Scene {
     return { key: a.idle.keys[Math.floor(n / a.idle.perSheet)], frame: n % a.idle.perSheet, ox: a.idle.ox, oy: a.idle.oy };
   }
 
+  shakeOf(f) { return this.hitstop > 0 && this.shakeTarget === f ? (this.hitstop % 2 ? 1 : -1) * CONFIG.hitstop.shake : 0; }
+
   drawFighter(g, f) {
     const c = f.c, hu = f.hurtbox(), w = c.w, h = c.h;
     const spr = this.spriteFor(f);
@@ -651,7 +667,7 @@ class Fight extends Phaser.Scene {
       g.fillStyle(0x000000, 0.22).fillEllipse(f.x, CONFIG.groundY + 4, w * 2.6, 16);
       spr.setVisible(true).setTexture(art.key, art.frame).setScale(CONFIG.art[f.key].scale);
       spr.setFlipX(f.facing < 0).setOrigin(f.facing < 0 ? 1 - art.ox : art.ox, art.oy);
-      spr.setPosition(f.x + (f.state === 'hitstun' ? -f.facing * 6 : 0), f.y + crouch);
+      spr.setPosition(f.x + (f.state === 'hitstun' ? -f.facing * 6 : 0) + this.shakeOf(f), f.y + crouch);
       if (f.state === 'ko') spr.setTint(0x666666);
       else if (f.flash > 0) spr.setTintFill(0xffffff);
       else if (f.state === 'hitstun') spr.setTint(0xffb0a0);
@@ -666,7 +682,8 @@ class Fight extends Phaser.Scene {
     if (f.state === 'ko') col = 0x555555;
     // shadow
     g.fillStyle(0x000000, 0.18).fillEllipse(f.x, CONFIG.groundY + 4, w * 1.3, 14);
-    const crouch = f.state === 'hitstun' ? 8 : 0, top = hu.t + crouch;
+    const crouch = f.state === 'hitstun' ? 8 : 0, top = hu.t + crouch, sx = this.shakeOf(f);
+    hu.l += sx; hu.r += sx;
     g.fillStyle(col, 1).fillRect(hu.l, top, w, h - crouch);
     // head + facing marker
     g.fillStyle(c.accent, 1).fillRect(f.x - w * 0.28, top + 8, w * 0.56, 30);
