@@ -41,7 +41,7 @@ const CONFIG = {
       maxLights: 3,
       moves: {
         // 2026-12-20: reach now matches the painted art. Combo grows in reach: short jab -> flick -> tail whip -> long thrust
-        light:  { startup: 5,  active: 3, recovery: 9,  dmg: 28, range: 200, onBlock: -1, onHit: 4, push: 6,  hy: [0.50, 0.70] },
+        light:  { startup: 5,  active: 3, recovery: 9,  dmg: 28, range: 200, onBlock: -1, onHit: 4, push: 6,  hy: [0.42, 0.60] },
         light3: { startup: 7,  active: 3, recovery: 11, dmg: 32, range: 230, onBlock: -3, onHit: 4, push: 8,  hy: [0.40, 0.65] },
         heavy:  { startup: 15, active: 4, recovery: 20, dmg: 65, range: 390, onBlock: -8, onHit: 3, push: 16, hy: [0.52, 0.66] }
       }
@@ -63,6 +63,10 @@ const CONFIG = {
     wukong: {
       scale: 1,               // sheets are pre-scaled so the body matches the 168 px hurtbox
       idle:  { keys: ['wk_idle_a', 'wk_idle_b'], file: ['wukong-idle-a.webp', 'wukong-idle-b.webp'], fw: 384, fh: 300, perSheet: 30, frames: 60, ox: 0.5283, oy: 0.94 },
+      light:  { key: 'wk_light1', file: 'wukong-light1.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
+                holds: [3, 2, 3, 3, 3, 3] },  // choked-up chest jab: 5 / 3 / 9
+      light3: { key: 'wk_light1', file: 'wukong-light1.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
+                holds: [4, 3, 3, 4, 4, 3] },  // placeholder until the tail-whip art: 7 / 3 / 11
       heavy: { key: 'wk_heavy', file: 'wukong-heavy.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
                holds: [10, 5, 4, 6, 7, 7] }  // long staff thrust: 15 startup / 4 active / 20 recovery
     }
@@ -269,13 +273,14 @@ class Fight extends Phaser.Scene {
     this.load.on('loaderror', () => { this.artFailed = true; });
     a.idle.keys.forEach((k, i) => this.load.spritesheet(k, a.idle.file[i], { frameWidth: a.idle.fw, frameHeight: a.idle.fh }));
     this.load.spritesheet(a.heavy.key, a.heavy.file, { frameWidth: a.heavy.fw, frameHeight: a.heavy.fh });
+    this.load.spritesheet(a.light.key, a.light.file, { frameWidth: a.light.fw, frameHeight: a.light.fh });
   }
   create() {
     this.frame = 0; this.acc = 0; this.phase = 'menu';
     this.drawBackground();
     this.g = this.add.graphics().setDepth(10);
     this.dbgG = this.add.graphics().setDepth(12);
-    this.artOK = !this.artFailed && this.textures.exists('wk_heavy');
+    this.artOK = !this.artFailed && this.textures.exists('wk_heavy') && this.textures.exists('wk_light1');
     this.sprites = {};
     this.hud = this.add.graphics().setDepth(30);
     const T = (x, y, s, size, extra = {}) => this.add.text(x, y, s, Object.assign({ fontFamily: 'system-ui,sans-serif', fontSize: size, fontStyle: '800', color: '#ffffff' }, extra)).setDepth(31);
@@ -316,7 +321,7 @@ class Fight extends Phaser.Scene {
     const bg = this.add.graphics(); bg.fillStyle(0x0b1118, 0.82).fillRect(0, 0, W, H); this.menu.add(bg);
     const T = (y, s, size, color = '#ffffff') => this.add.text(640, y, s, { fontFamily: 'system-ui,sans-serif', fontSize: size, fontStyle: '800', color }).setOrigin(0.5);
     this.menu.add(T(150, 'WUKONG  vs  HANUMAN', '64px'));
-    this.menu.add(T(215, 'Greybox · Phase 1.5 art test (Wukong idle + Heavy)', '22px', '#9fb7c9'));
+    this.menu.add(T(215, 'Greybox · Phase 1.5 art test (Wukong idle, Light, Heavy)', '22px', '#9fb7c9'));
     const btn = (x, y, w, h, label, fill, cb) => {
       const r = this.add.rectangle(x, y, w, h, fill).setInteractive({ useHandCursor: true });
       const t = this.add.text(x, y, label, { fontFamily: 'system-ui,sans-serif', fontSize: '26px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5);
