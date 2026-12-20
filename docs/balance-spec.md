@@ -60,14 +60,17 @@ Columns: Startup / Active / Recovery (frames), Damage, Range (px), On block (fra
 ### Wukong
 | Move | S/A/R | Dmg | Range | On block | Notes |
 |---|---|---|---|---|---|
-| Light 1–2 | 5/3/9 | 28 | 140 | −1 | Safe |
-| Light 3 | 7/3/11 | 32 | 160 | −3 | Combo ender into heavy |
-| Heavy staff thrust | 13/4/18 | 65 | 260 | −6 | Punishable by Hanuman Light |
+| Light 1 (choked-up chest jab) | 5/3/9 | 28 | 200 | −1 | Safe. Short, close-in hit |
+| Light 2 (short flick) | 5/3/9 | 28 | 200 | −1 | Safe |
+| Light 3 (tail whip spin) | 9/3/13 | 32 | 225 | −3 | Combo ender into heavy. Range set from the drawn tail tip; hits at waist height. Slowed from 7/3/11 (spin too fast to see), 9 drawings |
+| Heavy staff thrust | 15/4/20 | 65 | 390 | −8 | Full-length thrust (the long-jab art). Slower and more punishable to pay for the reach |
 | Down Heavy (launcher) | 15/4/20 | 60 | 200 | −10 | Starts juggles |
 | Air staff plunge | 10/until land/14 | 55 | 120 | +1 | Overhead |
 | Fwd Special: Staff Extend | 16/6/24 | 70 | 560 | −14 close / −2 at tip | Free, 4s cooldown. Spacing reward |
 | Neutral Special: Cloud Somersault | 20/4/16 | 90 | teleport | −8 | 1 bar. Invulnerable frames 1–14 (escape tool) |
 | Super: Giant Staff | 10 + freeze | 260 | full screen | −30 | 3 bars. Blockable (10% chip) |
+
+**Change 2026-12-20 (art test):** putting the painted Light 1 into the greybox showed the staff reaching about 390 px while the hitbox was 140, so hits looked like whiffs. Decision: the long thrust animation becomes the Heavy, and the combo grows in reach: chest jab → upward flick (hits high) → spinning tail whip → long thrust. Ranges now match the art: Light 140 → 200, Light 3 160 → 225, Heavy 260 → 390 with startup 13 → 15, recovery 18 → 20, on block −6 → −8. Light 3 later slowed 7/3/11 → 9/3/13 so the spin is readable. Re-check the counter matrix and run the sim before the playtest.
 
 ### Hanuman
 | Move | S/A/R | Dmg | Range | On block | Notes |
@@ -116,7 +119,7 @@ Start with option 2. It changes the least.
 | Wukong Cloud Somersault | Block, then punish (−8) |
 | Wukong cloud hover / air plunge | Hanuman anti-air Heavy (armoured) |
 | Wukong Giant Staff super | Block (only 26 chip), or Staff Climb counter (stretch goal) |
-| Hanuman Big Leap | Wukong standing Heavy as anti-air (260 reach) |
+| Hanuman Big Leap | Wukong standing Heavy as anti-air (390 reach) |
 | Hanuman armoured Heavy | Throw, or Wukong Light-Light (2 hits break armour) |
 | Hanuman Fire Tail | Jump/hover over it, or outrange it with Staff Extend (560 > 450) |
 | Hanuman Golden Aura | Back off and zone for 6s, or throw (throws beat armour) |

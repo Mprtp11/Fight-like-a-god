@@ -2,7 +2,19 @@
 
 A 2D mobile fighting game prototype: **Sun Wukong**, the trickster Monkey King with his extending staff, against **Hanuman**, the devoted mace-wielding hero. Player vs AI. It runs in a phone browser.
 
-> **Status: Phase 1 greybox.** Fighters are coloured rectangles on purpose. The goal of this phase is to prove the fight is fun before any art is made.
+> **Status: Phase 1.5 art test.** The fight runs as a greybox, and Sun Wukong now uses hand-painted animated sprites (Hanuman is still a rectangle). This phase tests whether the painted art reads well in motion at phone size, and that every hit lands where the art shows it.
+
+### Wukong art in the game
+| Animation | How it's made | Timing |
+|---|---|---|
+| Idle | One painting, deformed by script, on ones (60 fps) | 1.0 s loop |
+| Walk forward / back | Cut-out treadmill loop (back = reversed) | 8 drawings, 4 / 5 frames each |
+| Light 1: chest jab | Hand-painted, 6 drawings | 5 / 3 / 9 |
+| Light 2: upward flick | Hand-painted, 6 drawings | 5 / 3 / 9 |
+| Light 3: spinning tail whip | Hand-painted, 9 drawings | 9 / 3 / 13 |
+| Heavy: long staff thrust | Hand-painted, 6 drawings | 15 / 4 / 20 |
+
+Each attack's drawings are driven by the move's own frame counter, so the art always matches startup / active / recovery, and every hitbox was set from where the painted weapon actually reaches.
 
 ## Play it
 Open `index.html` in a browser (works locally, no build step). On a phone, turn it sideways.
@@ -30,9 +42,11 @@ Design docs:
 - [`docs/reference-notes.md`](docs/reference-notes.md): frame-by-frame breakdown of the reference animation, the mechanics layers, art direction
 - [`docs/balance-spec.md`](docs/balance-spec.md): move tables, combo maths, counter matrix, meter economy, AI parameters, balance targets
 - [`docs/playtest-log.md`](docs/playtest-log.md): what changed after each playtest
+- [`docs/animation-rules.md`](docs/animation-rules.md): animation principles, Spider-Verse techniques, timing charts and approval notes for every Wukong animation
 
 ## Roadmap
 1. ✅ **Greybox:** movement, light/heavy, block, health, rounds, AI
+1.5 🟡 **Art test:** Wukong idle, walk and full L-L-L-H combo painted ✅ · next: hit reaction, block, jump, dash, KO, hit-stop, then Hanuman
 2. **Full systems:** specials, meter, super, throws, launcher, Medium/Hard AI tuning, AI-vs-AI balance simulation
 3. **Juice:** hitstop, screen shake, particles, KO slow-motion, sound
 4. **Art and spectacle:** 2D sprites, Weapon Clash, Tail Lock, stage transition
