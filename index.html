@@ -114,7 +114,7 @@ const CONFIG = {
     }
   },
   // Phase 1.5 art test: painted Wukong sprites (idle on ones, Light 1 on twos)
-  artVersion: '2026-12-20c',   // bump when sprites change so phones don't show cached art
+  artVersion: '2026-12-20d',   // bump when sprites change so phones don't show cached art
   art: {
     wukong: {
       scale: 1,               // sheets are pre-scaled so the body matches the 168 px hurtbox
@@ -127,6 +127,8 @@ const CONFIG = {
                 holds: [3, 2, 2, 2, 3, 3, 3, 4, 3] },  // spinning tail whip, 9 drawings: 9 / 3 / 13
       walk:  { key: 'wk_walk', file: 'wukong-walk.webp', fw: 696, fh: 300, ox: 0.4306, oy: 0.94, frames: 8,
                fwdHold: 4, backHold: 5 },   // treadmill loop: planted foot moves 20 game px per drawing (walk 5 px/f x 4, back 4 px/f x 5)
+      react: { key: 'wk_react', file: 'wukong-reactions.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
+               hitHold: 6, blockHold: 5 },   // drawings: 0 hit impact, 1 hit recovering, 2 block guard, 3 block absorbing
       heavy: { key: 'wk_heavy', file: 'wukong-heavy.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
                holds: [10, 5, 4, 6, 7, 7] }  // long staff thrust: 15 startup / 4 active / 20 recovery
     }
@@ -337,7 +339,7 @@ class Fight extends Phaser.Scene {
     this.load.on('loaderror', () => { this.artFailed = true; });
     const v = '?v=' + CONFIG.artVersion, sheet = (key, file, o) => this.load.spritesheet(key, file + v, { frameWidth: o.fw, frameHeight: o.fh });
     a.idle.keys.forEach((k, i) => sheet(k, a.idle.file[i], a.idle));
-    ['heavy', 'light', 'light2', 'light3', 'walk'].forEach(n => sheet(a[n].key, a[n].file, a[n]));
+    ['heavy', 'light', 'light2', 'light3', 'walk', 'react'].forEach(n => sheet(a[n].key, a[n].file, a[n]));
   }
   create() {
     this.frame = 0; this.acc = 0; this.phase = 'menu';
@@ -381,7 +383,7 @@ class Fight extends Phaser.Scene {
     const bg = this.add.graphics(); bg.fillStyle(0x0b1118, 0.82).fillRect(0, 0, W, H); this.menu.add(bg);
     const T = (y, s, size, color = '#ffffff') => this.add.text(640, y, s, { fontFamily: 'system-ui,sans-serif', fontSize: size, fontStyle: '800', color }).setOrigin(0.5);
     this.menu.add(T(150, 'WUKONG  vs  HANUMAN', '64px'));
-    this.menu.add(T(215, 'Greybox · Phase 1.5 art test (Wukong: full L-L-L-H combo)', '22px', '#9fb7c9'));
+    this.menu.add(T(215, 'Greybox · Phase 1.5 art test (Wukong: combo, hit and block)', '22px', '#9fb7c9'));
     const btn = (x, y, w, h, label, fill, cb) => {
       const r = this.add.rectangle(x, y, w, h, fill).setInteractive({ useHandCursor: true });
       const t = this.add.text(x, y, label, { fontFamily: 'system-ui,sans-serif', fontSize: '26px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5);
@@ -539,14 +541,15 @@ class Fight extends Phaser.Scene {
 
     // armour: take the damage, ignore the stun
     const hsc = CONFIG.hitstop, heavyHit = a.moveName.startsWith('heavy');
+    d.reactStart = this.frame;
     this.shakeTarget = d;
     if (d.armoured()) {
-      this.hitstop = hsc.armour;
+      this.hitstop = this.hitstopTotal = hsc.armour;
       d.armourHits--; this.damage(d, m.dmg, false); d.flash = 8; push(m.push * 0.5); return;
     }
     // block
     if ((d.state === 'block' || d.state === 'blockstun') && d.grounded) {
-      this.hitstop = hsc.block;
+      this.hitstop = this.hitstopTotal = hsc.block;
       d.state = 'blockstun'; d.stun = Math.max(1, remaining + m.onBlock); push(m.push); return;
     }
     // hit
@@ -554,7 +557,7 @@ class Fight extends Phaser.Scene {
     const scale = d.comboHits < hs.fullHits ? 1 : Math.max(hs.min, 1 - hs.step * (d.comboHits - hs.fullHits + 1));
     d.comboHits++;
     this.damage(d, Math.round(m.dmg * scale), true);
-    this.hitstop = heavyHit ? hsc.heavy : hsc.light;
+    this.hitstop = this.hitstopTotal = heavyHit ? hsc.heavy : hsc.light;
     d.flash = 6; d.move = null;
     if (d.hp <= 0) { d.state = 'ko'; d.vx = a.facing * 6; return; }
     if (d.grounded) { d.state = 'hitstun'; d.stun = remaining + m.onHit; push(m.push); }
@@ -646,6 +649,13 @@ class Fight extends Phaser.Scene {
       while (i < art.holds.length - 1 && t >= art.holds[i]) { t -= art.holds[i]; i++; }
       return { key: art.key, frame: i, ox: art.ox, oy: art.oy };
     }
+    if (a.react && this.textures.exists(a.react.key)) {
+      const r = a.react, since = this.frame - (f.reactStart || 0);   // the frame counter pauses during hit-stop, so the impact drawing holds through it
+      const pick = i => ({ key: r.key, frame: i, ox: r.ox, oy: r.oy });
+      if (f.state === 'hitstun' || f.state === 'airhit' || f.state === 'ko') return pick(f.state === 'hitstun' && since >= r.hitHold ? 1 : 0);
+      if (f.state === 'blockstun') return pick(since < r.blockHold ? 3 : 2);
+      if (f.state === 'block') return pick(2);
+    }
     if (f.state === 'walk' && a.walk && this.textures.exists(a.walk.key)) {
       const fwd = Math.sign(f.vx) === f.facing, hold = fwd ? a.walk.fwdHold : a.walk.backHold;
       const step = Math.floor(this.frame / hold) % a.walk.frames;
@@ -669,10 +679,10 @@ class Fight extends Phaser.Scene {
       spr.setFlipX(f.facing < 0).setOrigin(f.facing < 0 ? 1 - art.ox : art.ox, art.oy);
       spr.setPosition(f.x + (f.state === 'hitstun' ? -f.facing * 6 : 0) + this.shakeOf(f), f.y + crouch);
       if (f.state === 'ko') spr.setTint(0x666666);
-      else if (f.flash > 0) spr.setTintFill(0xffffff);
-      else if (f.state === 'hitstun') spr.setTint(0xffb0a0);
+      else if (CONFIG.art[f.key].react ? (this.hitstop > 0 && this.shakeTarget === f && f.state === 'hitstun' && this.hitstopTotal - this.hitstop < 3) : f.flash > 0) spr.setTintFill(0xffffff);   // painted fighters: a 3-frame white pop, then the painted impact pose shows
+      else if (f.state === 'hitstun' && !CONFIG.art[f.key].react) spr.setTint(0xffb0a0);
       else spr.clearTint();
-      if (f.state === 'block' || f.state === 'blockstun') { g.fillStyle(0x7fc8ff, 0.7).fillRect(f.x + f.facing * (w / 2 + 4) - 6, hu.t + 20, 12, h * 0.7); }
+      if ((f.state === 'block' || f.state === 'blockstun') && !CONFIG.art[f.key].react) { g.fillStyle(0x7fc8ff, 0.7).fillRect(f.x + f.facing * (w / 2 + 4) - 6, hu.t + 20, 12, h * 0.7); }
       if (f.state === 'attack' && !CONFIG.art[f.key][f.moveName]) this.drawReach(g, f);
       return;
     }
