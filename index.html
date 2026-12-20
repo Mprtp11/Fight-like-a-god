@@ -57,6 +57,15 @@ const CONFIG = {
       }
     }
   },
+  // Phase 1.5 art test: painted Wukong sprites (idle on ones, Light 1 on twos)
+  art: {
+    wukong: {
+      scale: 1,               // sheets are pre-scaled so the body matches the 168 px hurtbox
+      idle:  { keys: ['wk_idle_a', 'wk_idle_b'], file: ['wukong-idle-a.webp', 'wukong-idle-b.webp'], fw: 384, fh: 300, perSheet: 30, frames: 60, ox: 0.5283, oy: 0.94 },
+      light: { key: 'wk_light1', file: 'wukong-light1.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
+               holds: [3, 2, 3, 3, 3, 3] }   // game frames per drawing = 5 startup / 3 active / 9 recovery
+    }
+  },
   ai: {
     //            reaction  block  punish  combo  mistake  think(frames)
     easy:   { reactionMs: 450, block: 0.20, punish: 0.10, comboLen: 2, mistake: 0.15, think: 22 },
@@ -254,10 +263,19 @@ class Controls {
 // =====================================================================
 class Fight extends Phaser.Scene {
   constructor() { super('fight'); }
+  preload() {
+    const a = CONFIG.art.wukong;
+    this.load.on('loaderror', () => { this.artFailed = true; });
+    a.idle.keys.forEach((k, i) => this.load.spritesheet(k, a.idle.file[i], { frameWidth: a.idle.fw, frameHeight: a.idle.fh }));
+    this.load.spritesheet(a.light.key, a.light.file, { frameWidth: a.light.fw, frameHeight: a.light.fh });
+  }
   create() {
     this.frame = 0; this.acc = 0; this.phase = 'menu';
     this.drawBackground();
     this.g = this.add.graphics().setDepth(10);
+    this.dbgG = this.add.graphics().setDepth(12);
+    this.artOK = !this.artFailed && this.textures.exists('wk_light1');
+    this.sprites = {};
     this.hud = this.add.graphics().setDepth(30);
     const T = (x, y, s, size, extra = {}) => this.add.text(x, y, s, Object.assign({ fontFamily: 'system-ui,sans-serif', fontSize: size, fontStyle: '800', color: '#ffffff' }, extra)).setDepth(31);
     this.nameL = T(40, 66, '', '28px'); this.nameR = T(1240, 66, '', '28px').setOrigin(1, 0);
@@ -297,7 +315,7 @@ class Fight extends Phaser.Scene {
     const bg = this.add.graphics(); bg.fillStyle(0x0b1118, 0.82).fillRect(0, 0, W, H); this.menu.add(bg);
     const T = (y, s, size, color = '#ffffff') => this.add.text(640, y, s, { fontFamily: 'system-ui,sans-serif', fontSize: size, fontStyle: '800', color }).setOrigin(0.5);
     this.menu.add(T(150, 'WUKONG  vs  HANUMAN', '64px'));
-    this.menu.add(T(215, 'Greybox prototype · Phase 1', '22px', '#9fb7c9'));
+    this.menu.add(T(215, 'Greybox · Phase 1.5 art test (Wukong idle + Light)', '22px', '#9fb7c9'));
     const btn = (x, y, w, h, label, fill, cb) => {
       const r = this.add.rectangle(x, y, w, h, fill).setInteractive({ useHandCursor: true });
       const t = this.add.text(x, y, label, { fontFamily: 'system-ui,sans-serif', fontSize: '26px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5);
@@ -508,7 +526,7 @@ class Fight extends Phaser.Scene {
 
   // ---------------- drawing ----------------
   render() {
-    const g = this.g; g.clear();
+    const g = this.g; g.clear(); this.dbgG.clear();
     const showGame = !!this.p1;
     this.controls.visible = this.phase !== 'menu' && this.phase !== 'over';
     this.controls.draw();
@@ -516,13 +534,14 @@ class Fight extends Phaser.Scene {
     [this.nameL, this.nameR, this.timerTxt].forEach(t => t.setVisible(showGame));
     this.stateL.setVisible(false); this.stateR.setVisible(false);
     this.hud.clear();
-    if (!showGame) return;
+    if (!showGame) { Object.values(this.sprites).forEach(s => s.setVisible(false)); return; }
 
     [this.p1, this.p2].forEach(f => this.drawFighter(g, f));
     if (CONFIG.debug) {
       [[this.p1, this.stateL], [this.p2, this.stateR]].forEach(([f, txt]) => {
-        const hu = f.hurtbox(); g.lineStyle(2, 0x3ddc84, 1).strokeRect(hu.l, hu.t, hu.r - hu.l, hu.b - hu.t);
-        const hb = f.hitbox(); if (hb) g.lineStyle(3, 0xff3b30, 1).strokeRect(hb.l, hb.t, hb.r - hb.l, hb.b - hb.t);
+        const dg = this.dbgG;
+        const hu = f.hurtbox(); dg.lineStyle(2, 0x3ddc84, 1).strokeRect(hu.l, hu.t, hu.r - hu.l, hu.b - hu.t);
+        const hb = f.hitbox(); if (hb) dg.lineStyle(3, 0xff3b30, 1).strokeRect(hb.l, hb.t, hb.r - hb.l, hb.b - hb.t);
         let label = f.state; if (f.state === 'attack') label = f.moveName + ' ' + f.phase() + ' ' + f.mf;
         if (f.state === 'hitstun' || f.state === 'blockstun') label += ' ' + f.stun;
         txt.setVisible(true).setText(label).setPosition(f.x, hu.t - 8);
@@ -531,8 +550,48 @@ class Fight extends Phaser.Scene {
     this.drawHud();
   }
 
+  spriteFor(f) {
+    const a = CONFIG.art[f.key];
+    if (!a || !this.artOK) return null;
+    let spr = this.sprites[f.side];
+    if (!spr || spr.artKey !== f.key) { if (spr) spr.destroy(); spr = this.add.sprite(0, 0, a.idle.keys[0], 0).setDepth(11); spr.artKey = f.key; this.sprites[f.side] = spr; }
+    return spr;
+  }
+
+  // Which sheet + frame to show. Attacks are driven by the move's own frame counter,
+  // so the drawings always line up with startup / active / recovery.
+  pickArt(f) {
+    const a = CONFIG.art[f.key];
+    if (f.state === 'attack' && f.move) {
+      const holds = a.light.holds, total = holds.reduce((x, y) => x + y, 0);
+      const m = f.move, len = m.startup + m.active + m.recovery;
+      // light uses the exact holds; light3 / heavy stretch the same drawings until their own art exists
+      let t = f.moveName === 'light' ? f.mf : Math.floor(f.mf * total / len);
+      let i = 0; while (i < holds.length - 1 && t >= holds[i]) { t -= holds[i]; i++; }
+      return { key: a.light.key, frame: i, ox: a.light.ox, oy: a.light.oy };
+    }
+    const n = (this.frame + f.side * 17) % a.idle.frames;   // idle on ones (60 fps)
+    return { key: a.idle.keys[Math.floor(n / a.idle.perSheet)], frame: n % a.idle.perSheet, ox: a.idle.ox, oy: a.idle.oy };
+  }
+
   drawFighter(g, f) {
     const c = f.c, hu = f.hurtbox(), w = c.w, h = c.h;
+    const spr = this.spriteFor(f);
+    if (spr) {
+      const art = this.pickArt(f);
+      const crouch = f.state === 'hitstun' ? 8 : 0;
+      g.fillStyle(0x000000, 0.22).fillEllipse(f.x, CONFIG.groundY + 4, w * 2.6, 16);
+      spr.setVisible(true).setTexture(art.key, art.frame).setScale(CONFIG.art[f.key].scale);
+      spr.setFlipX(f.facing < 0).setOrigin(f.facing < 0 ? 1 - art.ox : art.ox, art.oy);
+      spr.setPosition(f.x + (f.state === 'hitstun' ? -f.facing * 6 : 0), f.y + crouch);
+      if (f.state === 'ko') spr.setTint(0x666666);
+      else if (f.flash > 0) spr.setTintFill(0xffffff);
+      else if (f.state === 'hitstun') spr.setTint(0xffb0a0);
+      else spr.clearTint();
+      if (f.state === 'block' || f.state === 'blockstun') { g.fillStyle(0x7fc8ff, 0.7).fillRect(f.x + f.facing * (w / 2 + 4) - 6, hu.t + 20, 12, h * 0.7); }
+      return;
+    }
+    if (this.sprites[f.side]) this.sprites[f.side].setVisible(false);
     let col = c.color;
     if (f.flash > 0) col = f.armoured() || (f.state === 'attack' && f.move && f.move.armour) ? 0xfff1a8 : 0xffffff;
     if (f.state === 'ko') col = 0x555555;
