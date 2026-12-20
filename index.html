@@ -42,6 +42,7 @@ const CONFIG = {
       moves: {
         // 2026-12-20: reach now matches the painted art. Combo grows in reach: short jab -> flick -> tail whip -> long thrust
         light:  { startup: 5,  active: 3, recovery: 9,  dmg: 28, range: 200, onBlock: -1, onHit: 4, push: 6,  hy: [0.42, 0.60] },
+        light2: { startup: 5,  active: 3, recovery: 9,  dmg: 28, range: 200, onBlock: -1, onHit: 4, push: 6,  hy: [0.55, 1.02] },  // upward flick, catches the chin
         light3: { startup: 7,  active: 3, recovery: 11, dmg: 32, range: 230, onBlock: -3, onHit: 4, push: 8,  hy: [0.40, 0.65] },
         heavy:  { startup: 15, active: 4, recovery: 20, dmg: 65, range: 390, onBlock: -8, onHit: 3, push: 16, hy: [0.52, 0.66] }
       }
@@ -65,6 +66,8 @@ const CONFIG = {
       idle:  { keys: ['wk_idle_a', 'wk_idle_b'], file: ['wukong-idle-a.webp', 'wukong-idle-b.webp'], fw: 384, fh: 300, perSheet: 30, frames: 60, ox: 0.5283, oy: 0.94 },
       light:  { key: 'wk_light1', file: 'wukong-light1.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
                 holds: [3, 2, 3, 3, 3, 3] },  // choked-up chest jab: 5 / 3 / 9
+      light2: { key: 'wk_light2', file: 'wukong-light2.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
+                holds: [3, 2, 3, 3, 3, 3] },  // upward flick: 5 / 3 / 9
       light3: { key: 'wk_light1', file: 'wukong-light1.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
                 holds: [4, 3, 3, 4, 4, 3] },  // placeholder until the tail-whip art: 7 / 3 / 11
       walk:  { key: 'wk_walk', file: 'wukong-walk.webp', fw: 696, fh: 300, ox: 0.4306, oy: 0.94, frames: 8,
@@ -114,7 +117,11 @@ class Fighter {
   }
   startMove(name) {
     let n = name;
-    if (name === 'light') { if (this.lightsUsed === 2 && this.c.moves.light3) n = 'light3'; this.lightsUsed++; }
+    if (name === 'light') {
+      if (this.lightsUsed === 1 && this.c.moves.light2) n = 'light2';
+      if (this.lightsUsed === 2 && this.c.moves.light3) n = 'light3';
+      this.lightsUsed++;
+    }
     this.state = 'attack'; this.moveName = n; this.move = this.c.moves[n];
     this.mf = 0; this.hasHit = false; this.attackId++;
     this.armourHits = this.move.armour ? 1 : 0;
@@ -277,6 +284,7 @@ class Fight extends Phaser.Scene {
     this.load.spritesheet(a.heavy.key, a.heavy.file, { frameWidth: a.heavy.fw, frameHeight: a.heavy.fh });
     this.load.spritesheet(a.light.key, a.light.file, { frameWidth: a.light.fw, frameHeight: a.light.fh });
     this.load.spritesheet(a.walk.key, a.walk.file, { frameWidth: a.walk.fw, frameHeight: a.walk.fh });
+    this.load.spritesheet(a.light2.key, a.light2.file, { frameWidth: a.light2.fw, frameHeight: a.light2.fh });
   }
   create() {
     this.frame = 0; this.acc = 0; this.phase = 'menu';
@@ -324,7 +332,7 @@ class Fight extends Phaser.Scene {
     const bg = this.add.graphics(); bg.fillStyle(0x0b1118, 0.82).fillRect(0, 0, W, H); this.menu.add(bg);
     const T = (y, s, size, color = '#ffffff') => this.add.text(640, y, s, { fontFamily: 'system-ui,sans-serif', fontSize: size, fontStyle: '800', color }).setOrigin(0.5);
     this.menu.add(T(150, 'WUKONG  vs  HANUMAN', '64px'));
-    this.menu.add(T(215, 'Greybox · Phase 1.5 art test (Wukong idle, walk, Light, Heavy)', '22px', '#9fb7c9'));
+    this.menu.add(T(215, 'Greybox · Phase 1.5 art test (Wukong idle, walk, jab, flick, Heavy)', '22px', '#9fb7c9'));
     const btn = (x, y, w, h, label, fill, cb) => {
       const r = this.add.rectangle(x, y, w, h, fill).setInteractive({ useHandCursor: true });
       const t = this.add.text(x, y, label, { fontFamily: 'system-ui,sans-serif', fontSize: '26px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5);
@@ -421,7 +429,7 @@ class Fight extends Phaser.Scene {
         const m = f.move; f.mf++;
         // chain cancel after the hit lands (on hit or block)
         if (f.hasHit && f.mf > m.startup) {
-          const isLight = f.moveName === 'light' || f.moveName === 'light3';
+          const isLight = f.moveName === 'light' || f.moveName === 'light2' || f.moveName === 'light3';
           if (isLight && buffered('light') && f.lightsUsed < c.maxLights) { consume('light'); f.chain++; f.startMove('light'); break; }
           if (isLight && buffered('heavy')) { consume('heavy'); f.chain++; f.startMove('heavy'); break; }
         }
