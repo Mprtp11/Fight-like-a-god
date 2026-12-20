@@ -43,7 +43,7 @@ const CONFIG = {
         // 2026-12-20: reach now matches the painted art. Combo grows in reach: short jab -> flick -> tail whip -> long thrust
         light:  { startup: 5,  active: 3, recovery: 9,  dmg: 28, range: 200, onBlock: -1, onHit: 4, push: 6,  hy: [0.42, 0.60] },
         light2: { startup: 5,  active: 3, recovery: 9,  dmg: 28, range: 200, onBlock: -1, onHit: 4, push: 6,  hy: [0.55, 1.02] },  // upward flick, catches the chin
-        light3: { startup: 7,  active: 3, recovery: 11, dmg: 32, range: 225, onBlock: -3, onHit: 4, push: 8,  hy: [0.46, 0.70] },  // spinning tail whip
+        light3: { startup: 9,  active: 3, recovery: 13, dmg: 32, range: 225, onBlock: -3, onHit: 4, push: 8,  hy: [0.46, 0.70] },  // spinning tail whip
         heavy:  { startup: 15, active: 4, recovery: 20, dmg: 65, range: 390, onBlock: -8, onHit: 3, push: 16, hy: [0.52, 0.66] }
       }
     },
@@ -69,7 +69,7 @@ const CONFIG = {
       light2: { key: 'wk_light2', file: 'wukong-light2.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
                 holds: [3, 2, 3, 3, 3, 3] },  // upward flick: 5 / 3 / 9
       light3: { key: 'wk_light3', file: 'wukong-light3.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
-                holds: [3, 2, 2, 3, 4, 4, 3] },  // spinning tail whip: 7 / 3 / 11
+                holds: [3, 2, 2, 2, 3, 3, 3, 4, 3] },  // spinning tail whip, 9 drawings: 9 / 3 / 13
       walk:  { key: 'wk_walk', file: 'wukong-walk.webp', fw: 696, fh: 300, ox: 0.4306, oy: 0.94, frames: 8,
                fwdHold: 4, backHold: 5 },   // treadmill loop: planted foot moves 20 game px per drawing (walk 5 px/f x 4, back 4 px/f x 5)
       heavy: { key: 'wk_heavy', file: 'wukong-heavy.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
