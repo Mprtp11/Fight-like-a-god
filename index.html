@@ -40,9 +40,10 @@ const CONFIG = {
       jumpVy: -21, jumpVx: 6,
       maxLights: 3,
       moves: {
-        light:  { startup: 5,  active: 3, recovery: 9,  dmg: 28, range: 140, onBlock: -1, onHit: 4, push: 6,  hy: [0.55, 0.75] },
-        light3: { startup: 7,  active: 3, recovery: 11, dmg: 32, range: 160, onBlock: -3, onHit: 4, push: 8,  hy: [0.50, 0.75] },
-        heavy:  { startup: 13, active: 4, recovery: 18, dmg: 65, range: 260, onBlock: -6, onHit: 3, push: 16, hy: [0.45, 0.70] }
+        // 2026-12-20: reach now matches the painted art. Combo grows in reach: short jab -> flick -> tail whip -> long thrust
+        light:  { startup: 5,  active: 3, recovery: 9,  dmg: 28, range: 200, onBlock: -1, onHit: 4, push: 6,  hy: [0.50, 0.70] },
+        light3: { startup: 7,  active: 3, recovery: 11, dmg: 32, range: 230, onBlock: -3, onHit: 4, push: 8,  hy: [0.40, 0.65] },
+        heavy:  { startup: 15, active: 4, recovery: 20, dmg: 65, range: 390, onBlock: -8, onHit: 3, push: 16, hy: [0.52, 0.66] }
       }
     },
     hanuman: {
@@ -62,8 +63,8 @@ const CONFIG = {
     wukong: {
       scale: 1,               // sheets are pre-scaled so the body matches the 168 px hurtbox
       idle:  { keys: ['wk_idle_a', 'wk_idle_b'], file: ['wukong-idle-a.webp', 'wukong-idle-b.webp'], fw: 384, fh: 300, perSheet: 30, frames: 60, ox: 0.5283, oy: 0.94 },
-      light: { key: 'wk_light1', file: 'wukong-light1.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
-               holds: [3, 2, 3, 3, 3, 3] }   // game frames per drawing = 5 startup / 3 active / 9 recovery
+      heavy: { key: 'wk_heavy', file: 'wukong-heavy.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
+               holds: [10, 5, 4, 6, 7, 7] }  // long staff thrust: 15 startup / 4 active / 20 recovery
     }
   },
   ai: {
@@ -267,14 +268,14 @@ class Fight extends Phaser.Scene {
     const a = CONFIG.art.wukong;
     this.load.on('loaderror', () => { this.artFailed = true; });
     a.idle.keys.forEach((k, i) => this.load.spritesheet(k, a.idle.file[i], { frameWidth: a.idle.fw, frameHeight: a.idle.fh }));
-    this.load.spritesheet(a.light.key, a.light.file, { frameWidth: a.light.fw, frameHeight: a.light.fh });
+    this.load.spritesheet(a.heavy.key, a.heavy.file, { frameWidth: a.heavy.fw, frameHeight: a.heavy.fh });
   }
   create() {
     this.frame = 0; this.acc = 0; this.phase = 'menu';
     this.drawBackground();
     this.g = this.add.graphics().setDepth(10);
     this.dbgG = this.add.graphics().setDepth(12);
-    this.artOK = !this.artFailed && this.textures.exists('wk_light1');
+    this.artOK = !this.artFailed && this.textures.exists('wk_heavy');
     this.sprites = {};
     this.hud = this.add.graphics().setDepth(30);
     const T = (x, y, s, size, extra = {}) => this.add.text(x, y, s, Object.assign({ fontFamily: 'system-ui,sans-serif', fontSize: size, fontStyle: '800', color: '#ffffff' }, extra)).setDepth(31);
@@ -315,7 +316,7 @@ class Fight extends Phaser.Scene {
     const bg = this.add.graphics(); bg.fillStyle(0x0b1118, 0.82).fillRect(0, 0, W, H); this.menu.add(bg);
     const T = (y, s, size, color = '#ffffff') => this.add.text(640, y, s, { fontFamily: 'system-ui,sans-serif', fontSize: size, fontStyle: '800', color }).setOrigin(0.5);
     this.menu.add(T(150, 'WUKONG  vs  HANUMAN', '64px'));
-    this.menu.add(T(215, 'Greybox · Phase 1.5 art test (Wukong idle + Light)', '22px', '#9fb7c9'));
+    this.menu.add(T(215, 'Greybox · Phase 1.5 art test (Wukong idle + Heavy)', '22px', '#9fb7c9'));
     const btn = (x, y, w, h, label, fill, cb) => {
       const r = this.add.rectangle(x, y, w, h, fill).setInteractive({ useHandCursor: true });
       const t = this.add.text(x, y, label, { fontFamily: 'system-ui,sans-serif', fontSize: '26px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5);
@@ -562,14 +563,13 @@ class Fight extends Phaser.Scene {
   // so the drawings always line up with startup / active / recovery.
   pickArt(f) {
     const a = CONFIG.art[f.key];
-    if (f.state === 'attack' && f.move) {
-      const holds = a.light.holds, total = holds.reduce((x, y) => x + y, 0);
-      const m = f.move, len = m.startup + m.active + m.recovery;
-      // light uses the exact holds; light3 / heavy stretch the same drawings until their own art exists
-      let t = f.moveName === 'light' ? f.mf : Math.floor(f.mf * total / len);
-      let i = 0; while (i < holds.length - 1 && t >= holds[i]) { t -= holds[i]; i++; }
-      return { key: a.light.key, frame: i, ox: a.light.ox, oy: a.light.oy };
+    const art = f.state === 'attack' && f.move && a[f.moveName];
+    if (art) {
+      let t = f.mf, i = 0;
+      while (i < art.holds.length - 1 && t >= art.holds[i]) { t -= art.holds[i]; i++; }
+      return { key: art.key, frame: i, ox: art.ox, oy: art.oy };
     }
+    // moves without art yet (lights): idle drawing + a placeholder reach bar
     const n = (this.frame + f.side * 17) % a.idle.frames;   // idle on ones (60 fps)
     return { key: a.idle.keys[Math.floor(n / a.idle.perSheet)], frame: n % a.idle.perSheet, ox: a.idle.ox, oy: a.idle.oy };
   }
@@ -589,6 +589,7 @@ class Fight extends Phaser.Scene {
       else if (f.state === 'hitstun') spr.setTint(0xffb0a0);
       else spr.clearTint();
       if (f.state === 'block' || f.state === 'blockstun') { g.fillStyle(0x7fc8ff, 0.7).fillRect(f.x + f.facing * (w / 2 + 4) - 6, hu.t + 20, 12, h * 0.7); }
+      if (f.state === 'attack' && !CONFIG.art[f.key][f.moveName]) this.drawReach(g, f);
       return;
     }
     if (this.sprites[f.side]) this.sprites[f.side].setVisible(false);
@@ -606,8 +607,12 @@ class Fight extends Phaser.Scene {
     if (f.armoured()) { g.lineStyle(4, 0xf2c94c, 1).strokeRect(hu.l - 4, top - 4, w + 8, h - crouch + 8); }
     // block shield
     if (f.state === 'block' || f.state === 'blockstun') { g.fillStyle(0x7fc8ff, 0.7).fillRect(f.x + f.facing * (w / 2 + 4) - 6, top + 20, 12, h * 0.7); }
-    // weapon reach during attack
-    if (f.state === 'attack') {
+    if (f.state === 'attack') this.drawReach(g, f);
+  }
+
+  drawReach(g, f) {
+    const c = f.c, h = c.h;
+    {
       const m = f.move, ph = f.phase();
       const y0 = f.y - h * m.hy[1], y1 = f.y - h * m.hy[0], len = ph === 'startup' ? m.range * 0.35 : ph === 'active' ? m.range : m.range * 0.6;
       const alpha = ph === 'active' ? 1 : 0.45, thick = Math.max(10, (y1 - y0) * 0.45);
