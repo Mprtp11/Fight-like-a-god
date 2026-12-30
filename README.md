@@ -22,12 +22,13 @@ A 2D mobile fighting game prototype: **Sun Wukong**, the trickster Monkey King w
 | Animation | How it's made | Timing |
 |---|---|---|
 | Idle | One painting, deformed by script, on ones (60 fps) | 1.4 s loop |
-| Walk forward / back | Hand-painted, 6 drawings (back = reversed) | driven by ground covered, 214 px per loop |
+| Walk forward / back | Hand-painted, 6 drawings (back = reversed) | driven by ground covered, 325 px per loop |
 | Dash / dash back | Hand-painted, 5 / 4 drawings | 24 frames each |
 | Jump + land | Hand-painted, 5 drawings + the dash's recover drawing | crouch, take-off, tuck, fall (by vertical speed), land, settle |
 | Light 1: gada-head thrust | Hand-painted, 6 drawings | 6 / 3 / 10 |
 | Light 2: palm strike | Hand-painted, 5 drawings + Light 1's last | 6 / 3 / 10 |
-| Heavy: leaping stomp (armoured) | Hand-painted, 6 drawings + idle key | 16 / 5 / 20 |
+| Light 3: leaping stomp | Hand-painted, 6 drawings + idle key | 12 / 3 / 14 |
+| Heavy (armoured) | Stand-in: shows the stomp until its own art is drawn | 16 / 5 / 20 |
 | Hit reaction + block | Hand-painted, 4 drawings | impact pose holds through hit-stop |
 | KO | Hand-painted, 4 drawings + the hit impact | last blow, buckle, topple, slam, out cold |
 
@@ -51,7 +52,7 @@ Each attack's drawings are driven by the move's own frame counter, so the art al
 | Heavy attack | HEAVY | K |
 | Block | Hold BLOCK | L |
 
-**Combos** (chain on hit): Wukong Light-Light-Light-Heavy, Hanuman Light-Light-Heavy. Hanuman's heavy attack has armour: he flashes gold and absorbs one hit.
+**Combos** (chain on hit): Wukong Light-Light-Light-Heavy, Hanuman Light-Light-Light-Heavy. Hanuman's heavy attack has armour: he flashes gold and absorbs one hit.
 
 Tap **HITBOX** at the top to show hurtboxes (green), attack boxes (red) and each fighter's current move and frame.
 

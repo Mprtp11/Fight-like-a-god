@@ -107,19 +107,21 @@ const CONFIG = {
     },
     hanuman: {
       name: 'HANUMAN', color: 0xd86f1e, accent: 0xf2c94c,
-      hp: 1100, w: 74, h: 178,
+      hp: 1100, w: 112, h: 270,   // 1.6x Wukong's height, hurtbox scaled with the art (was 74 x 178)
       walk: 3.9, backWalk: 3.2, dashSpeed: 11, dashFrames: 24,
       jumpVy: -23, jumpVx: 8.4,   // Big Leap: 1.4x distance
-      maxLights: 2,
+      maxLights: 3,
       moves: {
-        light:  { startup: 6,  active: 3, recovery: 10, dmg: 32, range: 120, onBlock: -2, onHit: 4, push: 6,  hy: [0.55, 0.75] },  // gada-head thrust
-        light2: { startup: 6,  active: 3, recovery: 10, dmg: 32, range: 120, onBlock: -2, onHit: 4, push: 6,  hy: [0.55, 0.75] },  // palm strike: own art, same numbers as light
-        heavy:  { startup: 16, active: 5, recovery: 20, dmg: 85, range: 200, onBlock: -8, onHit: 3, push: 18, hy: [0.35, 0.75], armour: [4, 16] }
+        // hy is a share of his height: values keep the attacks at the same real height as before he grew
+        light:  { startup: 6,  active: 3, recovery: 10, dmg: 32, range: 120, onBlock: -2, onHit: 4, push: 6,  hy: [0.36, 0.50] },  // gada-head thrust
+        light2: { startup: 6,  active: 3, recovery: 10, dmg: 32, range: 120, onBlock: -2, onHit: 4, push: 6,  hy: [0.36, 0.50] },  // palm strike: own art, same numbers as light
+        light3: { startup: 12, active: 3, recovery: 14, dmg: 36, range: 200, onBlock: -3, onHit: 4, push: 8,  hy: [0.00, 0.35] },  // leaping stomp, moved here from Heavy: faster, weaker, no armour; low, so it can be jumped
+        heavy:  { startup: 16, active: 5, recovery: 20, dmg: 85, range: 200, onBlock: -8, onHit: 3, push: 18, hy: [0.23, 0.50], armour: [4, 16] }  // numbers unchanged; new move and art coming
       }
     }
   },
   // Phase 1.5 art test: both fighters painted
-  artVersion: '2026-12-30a',   // bump when sprites change so phones don't show cached art
+  artVersion: '2026-12-30b',   // bump when sprites change so phones don't show cached art
   art: {
     wukong: {
       scale: 1,               // sheets are pre-scaled so the body matches the 168 px hurtbox
@@ -143,21 +145,23 @@ const CONFIG = {
     },
     // Hanuman: approved r2 drawings with the tail and scarf follow-through baked in, so most drawings have several cells ("on twos")
     hanuman: {
-      scale: 1,                // 779 px master drawing -> the 178 px hurtbox
-      idle:   { keys: ['hn_idle'], file: ['hanuman-idle.webp'], fw: 180, fh: 200, perSheet: 84, frames: 84, ox: 0.6833, oy: 0.975 },
-      walk:   { key: 'hn_walk', file: 'hanuman-walk.webp', fw: 198, fh: 200, ox: 0.6162, oy: 0.975, frames: 28, stride: 214 },  // stride: px of ground covered per loop, so the feet match any walk speed
-      dash:   { key: 'hn_dash', file: 'hanuman-dash.webp', fw: 214, fh: 200, ox: 0.5748, oy: 0.975, holds: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2] },  // wind-up 2, launch 4, travel 8, brake 6, recover 4
-      dashBack: { key: 'hn_dashback', file: 'hanuman-dashback.webp', fw: 210, fh: 198, ox: 0.581, oy: 0.9798, holds: [2, 1, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2] },  // push 3, hop 11, land 6, settle 4
-      jump:   { key: 'hn_jump', file: 'hanuman-jump.webp', fw: 194, fh: 200, ox: 0.6289, oy: 0.975,   // 0 crouch, 1 take-off, 2 tuck, 3 falling, 4 landing, 5 settle
+      scale: 1,                // 779 px master drawing -> 270 px, 1.6x Wukong (design rule); the hurtbox follows
+      idle:   { keys: ['hn_idle'], file: ['hanuman-idle.webp'], fw: 268, fh: 298, perSheet: 84, frames: 84, ox: 0.6866, oy: 0.9832 },
+      walk:   { key: 'hn_walk', file: 'hanuman-walk.webp', fw: 296, fh: 300, ox: 0.6182, oy: 0.9767, frames: 28, stride: 325 },  // stride: px of ground covered per loop, so the feet match any walk speed
+      dash:   { key: 'hn_dash', file: 'hanuman-dash.webp', fw: 322, fh: 298, ox: 0.5745, oy: 0.9866, holds: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2] },  // wind-up 2, launch 4, travel 8, brake 6, recover 4
+      dashBack: { key: 'hn_dashback', file: 'hanuman-dashback.webp', fw: 314, fh: 296, ox: 0.5828, oy: 0.9865, holds: [2, 1, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2] },  // push 3, hop 11, land 6, settle 4
+      jump:   { key: 'hn_jump', file: 'hanuman-jump.webp', fw: 290, fh: 300, ox: 0.631, oy: 0.98,   // 0 crouch, 1 take-off, 2 tuck, 3 falling, 4 landing, 5 settle
                 crouch: 2, riseTo: -14, tuckTo: 4, settle: [7, 13] },  // crouch is pinned to the ground for 2 frames; settle plays over idle (look only, any input cuts it)
-      light:  { key: 'hn_light1', file: 'hanuman-light1.webp', fw: 324, fh: 214, ox: 0.3765, oy: 0.9766, holds: [2, 1, 2, 1, 2, 1, 2, 2, 2, 1, 2, 1] },  // gada-head thrust, 6 drawings: 6 / 3 / 10
-      light2: { key: 'hn_light2', file: 'hanuman-light2.webp', fw: 228, fh: 198, ox: 0.5351, oy: 0.9798, holds: [2, 1, 2, 1, 2, 1, 2, 2, 2, 1, 2, 1] },  // palm strike, 6 drawings: 6 / 3 / 10
-      heavy:  { key: 'hn_heavy', file: 'hanuman-heavy.webp', fw: 246, fh: 248, ox: 0.5122, oy: 0.9758, holds: [4, 3, 5, 4, 5, 10, 10],
+      light:  { key: 'hn_light1', file: 'hanuman-light1.webp', fw: 488, fh: 320, ox: 0.375, oy: 0.9844, holds: [2, 1, 2, 1, 2, 1, 2, 2, 2, 1, 2, 1] },  // gada-head thrust, 6 drawings: 6 / 3 / 10
+      light2: { key: 'hn_light2', file: 'hanuman-light2.webp', fw: 342, fh: 296, ox: 0.5351, oy: 0.9865, holds: [2, 1, 2, 1, 2, 1, 2, 2, 2, 1, 2, 1] },  // palm strike, 6 drawings: 6 / 3 / 10
+      light3: { key: 'hn_heavy', file: 'hanuman-heavy.webp', fw: 370, fh: 372, ox: 0.5135, oy: 0.9812, holds: [3, 2, 4, 3, 3, 7, 7], stompFx: 14 },  // leaping stomp: 12 / 3 / 14
+      // STAND-IN: Heavy still shows the stomp until its new art is drawn
+      heavy:  { key: 'hn_heavy', file: 'hanuman-heavy.webp', fw: 370, fh: 372, ox: 0.5135, oy: 0.9812, holds: [4, 3, 5, 4, 5, 10, 10],
                 stompFx: 16 },   // leaping stomp: 16 / 5 / 20; stompFx = frames the placeholder shockwave lasts
-      react:  { key: 'hn_react', file: 'hanuman-reactions.webp', fw: 242, fh: 200, ox: 0.5537, oy: 0.97, dip: 0,
+      react:  { key: 'hn_react', file: 'hanuman-reactions.webp', fw: 364, fh: 298, ox: 0.5549, oy: 0.9799, dip: 0,
                 hitStop: 5, hit: 12, guard: 17, blockStop: 2, block: 11 },   // cell counts, in order: hit freeze, hit stun, guard (its index), block freeze, block stun
-      ko:     { key: 'hn_ko', file: 'hanuman-ko.webp', fw: 314, fh: 188, ox: 0.4904, oy: 0.9681,
-                times: [10, 22, 27, 34], dustAt: 27, dustX: 110 }  // last blow, buckle, topple, slam; then out cold
+      ko:     { key: 'hn_ko', file: 'hanuman-ko.webp', fw: 472, fh: 280, ox: 0.4894, oy: 0.9786,
+                times: [10, 22, 27, 34], dustAt: 27, dustX: 165 }  // last blow, buckle, topple, slam; then out cold
     }
   },
   ai: {
@@ -375,9 +379,10 @@ class Fight extends Phaser.Scene {
   constructor() { super('fight'); }
   preload() {
     const v = '?v=' + CONFIG.artVersion, sheet = (key, file, o) => this.load.spritesheet(key, file + v, { frameWidth: o.fw, frameHeight: o.fh });
+    const queued = new Set();      // two moves may share one sheet
     Object.values(CONFIG.art).forEach(a => {
       a.idle.keys.forEach((k, i) => sheet(k, a.idle.file[i], a.idle));
-      Object.values(a).filter(o => o.key).forEach(o => sheet(o.key, o.file, o));
+      Object.values(a).filter(o => o.key && !queued.has(o.key) && queued.add(o.key)).forEach(o => sheet(o.key, o.file, o));
     });
   }
   create() {
@@ -441,7 +446,7 @@ class Fight extends Phaser.Scene {
     this.updateDiff();
     this.menu.add(T(596, 'Left thumb: drag = move · flick up = jump · double-tap = dash', '24px', '#cfe3f2'));
     this.menu.add(T(634, 'Keyboard: A/D move · W jump · J light · K heavy · L block', '22px', '#cfe3f2'));
-    this.menu.add(T(672, 'Combos: Wukong L-L-L-H · Hanuman L-L-H (gold flash = armour)', '22px', '#9fb7c9'));
+    this.menu.add(T(672, 'Combos: Wukong L-L-L-H · Hanuman L-L-L-H (gold flash = armour)', '22px', '#9fb7c9'));
   }
   updateDiff() { this.diffTxt.setText('AI: ' + CONFIG.difficulty.toUpperCase() + '  ▸'); }
 

@@ -2,6 +2,23 @@
 
 Findings from real play sessions, kept separate from design intent (`balance-spec.md`). Dated, short, point-form. Every balance change gets a line here.
 
+## 2026-12-30 — first playtest with both fighters painted (designer)
+
+Findings:
+- "Scale of characters are not correct": Hanuman read as smaller than Wukong
+- "Shift current heavy to light" and "make new heavy"
+
+Changes made:
+- Hanuman's size: 178 → 270 px tall, 1.6x Wukong's 168 (the design-system rule). Hurtbox follows the art: 74 x 178 → 112 x 270. Attack heights stay at about the same height above the ground
+- Leaping stomp is now Hanuman's Light 3 (12/3/14, 36 damage, range 200, −3 on block, no armour). Combo is L-L-L-H, 177 damage, 19% of Wukong's HP (cap 25%). It connects as a true combo
+- Heavy: numbers unchanged, still shows the stomp until the new move is drawn
+
+AI vs AI, 30 matches per setting, share of rounds Hanuman wins (easy / medium / hard): before 14 / 0 / 0%, now 11 / 12 / 13%. He is far too weak, and was before this change.
+
+Open:
+- Light 1's gada is drawn reaching about 300 px but hits to 120. Same test with range 290: 20 / 17 / 57%
+- Light 2's palm now passes above Wukong's head. It needs a lower redraw
+
 ## 2026-12-30 — Hanuman's painted art goes in (build note, not a playtest)
 
 - No balance numbers changed. Hanuman's second light is now its own move entry (`light2`, palm strike) with the same numbers as `light`, so it can have its own art.

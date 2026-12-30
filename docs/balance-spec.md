@@ -75,8 +75,9 @@ Columns: Startup / Active / Recovery (frames), Damage, Range (px), On block (fra
 ### Hanuman
 | Move | S/A/R | Dmg | Range | On block | Notes |
 |---|---|---|---|---|---|
-| Light 1–2 | 6/3/10 | 32 | 120 | −2 | Slightly slower, harder hitting |
-| Heavy mace | 16/5/20 | 85 | 200 | −8 | Armour frames 4–16 (absorbs 1 hit) |
+| Light 1–2 (gada thrust, palm strike) | 6/3/10 | 32 | 120 | −2 | Slightly slower, harder hitting |
+| Light 3 (leaping stomp) | 12/3/14 | 36 | 200 | −3 | Combo ender into heavy. No armour. Low shockwave (0–35% of his height), so it can be jumped |
+| Heavy | 16/5/20 | 85 | 200 | −8 | Armour frames 4–16 (absorbs 1 hit). New move to be designed; shows the stomp as a stand-in |
 | Down Heavy (launcher) | 17/4/22 | 75 | 160 | −12 | Armoured |
 | Ground throw | 5/3/20 | 100 | 90 | — | Wukong's throw: 80 |
 | Air grab | 4/4/18 | 90 | 100 | — | Carries into wall bounce |
@@ -96,7 +97,7 @@ Using the scaling rule (hit 4 = 90%, hit 5 = 80%, and so on):
 | Wukong L-L-launcher-plunge-Extend | 241 | ~221 | 20% |
 | + wall bounce (×0.8) | — | ~270 | 25% ✔ at cap |
 | + super at end (70% floor) | — | ~403 | 37% ✔ under 40% |
-| Hanuman L-L-H (armoured) | 149 | 149 | 16% of 950 |
+| Hanuman L-L-L-H (armoured) | 185 | 177 | 19% of 950 |
 | Hanuman L-launcher-air grab-wall-H | 282 | ~265 | 28% ✖ over 25% cap |
 | + super | — | ~447 | 47% ✖ over 40% cap |
 
