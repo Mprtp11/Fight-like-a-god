@@ -15,8 +15,13 @@ Changes made:
 
 AI vs AI, 30 matches per setting, share of rounds Hanuman wins (easy / medium / hard): before 14 / 0 / 0%, now 11 / 12 / 13%. He is far too weak, and was before this change.
 
+Change after that (designer's decision):
+- Hanuman Light 1 range 120 → 290 so it hits as far as the painted gada reaches. Far over the ±10% rule on purpose: it corrects art and hitbox not matching. Nothing else changed
+- Measured: it now connects up to 320 px between centres (was 150); Wukong's Light 1 connects to 256
+- AI vs AI, 30 matches per setting: 17 / 19 / 38% (small sample, noisy)
+
 Open:
-- Light 1's gada is drawn reaching about 300 px but hits to 120. Same test with range 290: 20 / 17 / 57%
+- Light 2 still hits only to 120, so the full combo works from about 110 px. From 130 px out, Light 1 lands and Light 2 whiffs
 - Light 2's palm now passes above Wukong's head. It needs a lower redraw
 
 ## 2026-12-30 — Hanuman's painted art goes in (build note, not a playtest)

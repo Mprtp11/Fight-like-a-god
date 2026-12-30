@@ -113,7 +113,7 @@ const CONFIG = {
       maxLights: 3,
       moves: {
         // hy is a share of his height: values keep the attacks at the same real height as before he grew
-        light:  { startup: 6,  active: 3, recovery: 10, dmg: 32, range: 120, onBlock: -2, onHit: 4, push: 6,  hy: [0.36, 0.50] },  // gada-head thrust
+        light:  { startup: 6,  active: 3, recovery: 10, dmg: 32, range: 290, onBlock: -2, onHit: 4, push: 6,  hy: [0.36, 0.50] },  // gada-head thrust
         light2: { startup: 6,  active: 3, recovery: 10, dmg: 32, range: 120, onBlock: -2, onHit: 4, push: 6,  hy: [0.36, 0.50] },  // palm strike: own art, same numbers as light
         light3: { startup: 12, active: 3, recovery: 14, dmg: 36, range: 200, onBlock: -3, onHit: 4, push: 8,  hy: [0.00, 0.35] },  // leaping stomp, moved here from Heavy: faster, weaker, no armour; low, so it can be jumped
         heavy:  { startup: 16, active: 5, recovery: 20, dmg: 85, range: 200, onBlock: -8, onHit: 3, push: 18, hy: [0.23, 0.50], armour: [4, 16] }  // numbers unchanged; new move and art coming
@@ -121,7 +121,7 @@ const CONFIG = {
     }
   },
   // Phase 1.5 art test: both fighters painted
-  artVersion: '2026-12-30b',   // bump when sprites change so phones don't show cached art
+  artVersion: '2026-12-30c',   // bump when sprites change so phones don't show cached art
   art: {
     wukong: {
       scale: 1,               // sheets are pre-scaled so the body matches the 168 px hurtbox
