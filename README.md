@@ -2,7 +2,7 @@
 
 A 2D mobile fighting game prototype: **Sun Wukong**, the trickster Monkey King with his extending staff, against **Hanuman**, the devoted mace-wielding hero. Player vs AI. It runs in a phone browser.
 
-> **Status: Phase 1.5 art test.** The fight runs as a greybox, and Sun Wukong now uses hand-painted animated sprites (Hanuman is still a rectangle). This phase tests whether the painted art reads well in motion at phone size, and that every hit lands where the art shows it.
+> **Status: Phase 1.5 art test.** The fight runs as a greybox, and both fighters now use hand-painted animated sprites (prototype quality, not final). This phase tests whether the painted art reads well in motion at phone size, and that every hit lands where the art shows it.
 
 ### Wukong art in the game
 | Animation | How it's made | Timing |
@@ -16,9 +16,24 @@ A 2D mobile fighting game prototype: **Sun Wukong**, the trickster Monkey King w
 | Hit reaction + block | Hand-painted, 4 drawings | impact pose holds through hit-stop |
 | Jump | Hand-painted, 5 drawings | take-off, rise, tuck, fall (by vertical speed), land |
 | Dash | Hand-painted, 3 drawings | burst, flying, brake |
-| KO | Hand-painted, 5 drawings | knocked back, falling, impact, lying still |
+| KO | Hand-painted, 5 drawings | knocked back, falling, impact, settle, lying still |
 
-Each attack's drawings are driven by the move's own frame counter, so the art always matches startup / active / recovery, and every hitbox was set from where the painted weapon actually reaches.
+### Hanuman art in the game
+| Animation | How it's made | Timing |
+|---|---|---|
+| Idle | One painting, deformed by script, on ones (60 fps) | 1.4 s loop |
+| Walk forward / back | Hand-painted, 6 drawings (back = reversed) | driven by ground covered, 214 px per loop |
+| Dash / dash back | Hand-painted, 5 / 4 drawings | 24 frames each |
+| Jump + land | Hand-painted, 5 drawings + the dash's recover drawing | crouch, take-off, tuck, fall (by vertical speed), land, settle |
+| Light 1: gada-head thrust | Hand-painted, 6 drawings | 6 / 3 / 10 |
+| Light 2: palm strike | Hand-painted, 5 drawings + Light 1's last | 6 / 3 / 10 |
+| Heavy: leaping stomp (armoured) | Hand-painted, 6 drawings + idle key | 16 / 5 / 20 |
+| Hit reaction + block | Hand-painted, 4 drawings | impact pose holds through hit-stop |
+| KO | Hand-painted, 4 drawings + the hit impact | last blow, buckle, topple, slam, out cold |
+
+His tail (and the scarf, on some moves) follows through between drawings; that motion is baked into the sheets. The stomp shockwave and KO dust are placeholder effects drawn in code.
+
+Each attack's drawings are driven by the move's own frame counter, so the art always matches startup / active / recovery, and Wukong's hitboxes were set from where the painted weapon actually reaches. Hanuman's still use the greybox numbers (see the playtest log).
 
 ## Play it
 **https://mprtp11.github.io/Fight-like-a-god/** (or open `index.html` locally, no build step). On a phone, turn it sideways.
@@ -54,7 +69,7 @@ Design docs:
 
 ## Roadmap
 1. ✅ **Greybox:** movement, light/heavy, block, health, rounds, AI
-1.5 🟡 **Art test:** Wukong fully painted for every current move ✅ · hit-stop ✅ · next: Hanuman (gada model sheet first)
+1.5 🟡 **Art test:** Wukong fully painted for every current move ✅ · hit-stop ✅ · Hanuman fully painted ✅ · next: playtest the two against each other
 2. **Full systems:** specials, meter, super, throws, launcher, Medium/Hard AI tuning, AI-vs-AI balance simulation
 3. **Juice:** hitstop, screen shake, particles, KO slow-motion, sound
 4. **Art and spectacle:** 2D sprites, Weapon Clash, Tail Lock, stage transition
