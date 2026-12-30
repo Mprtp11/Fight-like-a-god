@@ -28,13 +28,13 @@ A 2D mobile fighting game prototype: **Sun Wukong**, the trickster Monkey King w
 | Light 1: gada-head thrust | Hand-painted, 6 drawings | 6 / 3 / 10 |
 | Light 2: palm strike | Hand-painted, 5 drawings + Light 1's last | 6 / 3 / 10 |
 | Light 3: leaping stomp | Hand-painted, 6 drawings + idle key | 12 / 3 / 14 |
-| Heavy (armoured) | Stand-in: shows the stomp until its own art is drawn | 16 / 5 / 20 |
+| Heavy (armoured): golf swing | Hand-painted, 7 drawings + idle key | 16 / 5 / 20 |
 | Hit reaction + block | Hand-painted, 4 drawings | impact pose holds through hit-stop |
 | KO | Hand-painted, 4 drawings + the hit impact | last blow, buckle, topple, slam, out cold |
 
 His tail (and the scarf, on some moves) follows through between drawings; that motion is baked into the sheets. The stomp shockwave and KO dust are placeholder effects drawn in code.
 
-Each attack's drawings are driven by the move's own frame counter, so the art always matches startup / active / recovery, and Wukong's hitboxes were set from where the painted weapon actually reaches. Hanuman's still use the greybox numbers (see the playtest log).
+Each attack's drawings are driven by the move's own frame counter, so the art always matches startup / active / recovery, and Wukong's hitboxes were set from where the painted weapon actually reaches. Hanuman's Light 1 and Heavy match his art too; Light 2 still has its short greybox reach (see the playtest log).
 
 ## Play it
 **https://mprtp11.github.io/Fight-like-a-god/** (or open `index.html` locally, no build step). On a phone, turn it sideways.

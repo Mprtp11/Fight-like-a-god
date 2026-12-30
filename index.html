@@ -116,12 +116,12 @@ const CONFIG = {
         light:  { startup: 6,  active: 3, recovery: 10, dmg: 32, range: 290, onBlock: -2, onHit: 4, push: 6,  hy: [0.36, 0.50] },  // gada-head thrust
         light2: { startup: 6,  active: 3, recovery: 10, dmg: 32, range: 120, onBlock: -2, onHit: 4, push: 6,  hy: [0.36, 0.50] },  // palm strike: own art, same numbers as light
         light3: { startup: 12, active: 3, recovery: 14, dmg: 36, range: 200, onBlock: -3, onHit: 4, push: 8,  hy: [0.00, 0.35] },  // leaping stomp, moved here from Heavy: faster, weaker, no armour; low, so it can be jumped
-        heavy:  { startup: 16, active: 5, recovery: 20, dmg: 85, range: 200, onBlock: -8, onHit: 3, push: 18, hy: [0.23, 0.50], armour: [4, 16] }  // numbers unchanged; new move and art coming
+        heavy:  { startup: 16, active: 5, recovery: 20, dmg: 85, range: 200, onBlock: -8, onHit: 3, push: 18, hy: [0.05, 0.49], armour: [4, 16] }  // golf swing: low, heights measured from the drawing
       }
     }
   },
   // Phase 1.5 art test: both fighters painted
-  artVersion: '2026-12-30c',   // bump when sprites change so phones don't show cached art
+  artVersion: '2026-12-30d',   // bump when sprites change so phones don't show cached art
   art: {
     wukong: {
       scale: 1,               // sheets are pre-scaled so the body matches the 168 px hurtbox
@@ -154,10 +154,8 @@ const CONFIG = {
                 crouch: 2, riseTo: -14, tuckTo: 4, settle: [7, 13] },  // crouch is pinned to the ground for 2 frames; settle plays over idle (look only, any input cuts it)
       light:  { key: 'hn_light1', file: 'hanuman-light1.webp', fw: 488, fh: 320, ox: 0.375, oy: 0.9844, holds: [2, 1, 2, 1, 2, 1, 2, 2, 2, 1, 2, 1] },  // gada-head thrust, 6 drawings: 6 / 3 / 10
       light2: { key: 'hn_light2', file: 'hanuman-light2.webp', fw: 342, fh: 296, ox: 0.5351, oy: 0.9865, holds: [2, 1, 2, 1, 2, 1, 2, 2, 2, 1, 2, 1] },  // palm strike, 6 drawings: 6 / 3 / 10
-      light3: { key: 'hn_heavy', file: 'hanuman-heavy.webp', fw: 370, fh: 372, ox: 0.5135, oy: 0.9812, holds: [3, 2, 4, 3, 3, 7, 7], stompFx: 14 },  // leaping stomp: 12 / 3 / 14
-      // STAND-IN: Heavy still shows the stomp until its new art is drawn
-      heavy:  { key: 'hn_heavy', file: 'hanuman-heavy.webp', fw: 370, fh: 372, ox: 0.5135, oy: 0.9812, holds: [4, 3, 5, 4, 5, 10, 10],
-                stompFx: 16 },   // leaping stomp: 16 / 5 / 20; stompFx = frames the placeholder shockwave lasts
+      light3: { key: 'hn_heavy', file: 'hanuman-heavy.webp', fw: 370, fh: 372, ox: 0.5135, oy: 0.9812, holds: [3, 2, 4, 3, 3, 7, 7], stompFx: 14 },  // leaping stomp: 12 / 3 / 14; stompFx = frames the placeholder shockwave lasts
+      heavy:  { key: 'hn_golf', file: 'hanuman-golf.webp', fw: 506, fh: 336, ox: 0.5455, oy: 0.9851, holds: [4, 3, 3, 3, 3, 2, 3, 5, 8, 7] },  // golf swing with the gada, 7 drawings + idle: 16 / 5 / 20
       react:  { key: 'hn_react', file: 'hanuman-reactions.webp', fw: 364, fh: 298, ox: 0.5549, oy: 0.9799, dip: 0,
                 hitStop: 5, hit: 12, guard: 17, blockStop: 2, block: 11 },   // cell counts, in order: hit freeze, hit stun, guard (its index), block freeze, block stun
       ko:     { key: 'hn_ko', file: 'hanuman-ko.webp', fw: 472, fh: 280, ox: 0.4894, oy: 0.9786,

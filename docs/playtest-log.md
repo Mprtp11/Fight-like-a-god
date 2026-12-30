@@ -2,6 +2,13 @@
 
 Findings from real play sessions, kept separate from design intent (`balance-spec.md`). Dated, short, point-form. Every balance change gets a line here.
 
+## 2026-12-30 — Hanuman's new Heavy goes in (build note, not a playtest)
+
+- The golf swing (approved by the designer) replaces the stomp stand-in. Speed, damage, range, push and armour unchanged
+- One change: hit height 23–50% → 5–49% of his height, measured from the drawing (the gada swings low)
+- Measured: connects up to 230 px between centres, as before. L-L-L-H is still a true combo from 90 and 110 px, 177 damage. A jump can still avoid it
+- AI vs AI, 30 matches per setting: Hanuman wins 12 / 19 / 39% of rounds (was 17 / 19 / 38%, within noise)
+
 ## 2026-12-30 — first playtest with both fighters painted (designer)
 
 Findings:
@@ -11,7 +18,7 @@ Findings:
 Changes made:
 - Hanuman's size: 178 → 270 px tall, 1.6x Wukong's 168 (the design-system rule). Hurtbox follows the art: 74 x 178 → 112 x 270. Attack heights stay at about the same height above the ground
 - Leaping stomp is now Hanuman's Light 3 (12/3/14, 36 damage, range 200, −3 on block, no armour). Combo is L-L-L-H, 177 damage, 19% of Wukong's HP (cap 25%). It connects as a true combo
-- Heavy: numbers unchanged, still shows the stomp until the new move is drawn
+- Heavy: numbers unchanged, showed the stomp until the new move was drawn (see the entry above)
 
 AI vs AI, 30 matches per setting, share of rounds Hanuman wins (easy / medium / hard): before 14 / 0 / 0%, now 11 / 12 / 13%. He is far too weak, and was before this change.
 

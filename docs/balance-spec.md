@@ -78,7 +78,7 @@ Columns: Startup / Active / Recovery (frames), Damage, Range (px), On block (fra
 | Light 1 (gada thrust) | 6/3/10 | 32 | 290 | −2 | Slightly slower, harder hitting. Reach matches the painted gada |
 | Light 2 (palm strike) | 6/3/10 | 32 | 120 | −2 | Close-in follow-up |
 | Light 3 (leaping stomp) | 12/3/14 | 36 | 200 | −3 | Combo ender into heavy. No armour. Low shockwave (0–35% of his height), so it can be jumped |
-| Heavy | 16/5/20 | 85 | 200 | −8 | Armour frames 4–16 (absorbs 1 hit). New move to be designed; shows the stomp as a stand-in |
+| Heavy (golf swing) | 16/5/20 | 85 | 200 | −8 | Armour frames 4–16 (absorbs 1 hit). Hits low: 5–49% of his height, as drawn |
 | Down Heavy (launcher) | 17/4/22 | 75 | 160 | −12 | Armoured |
 | Ground throw | 5/3/20 | 100 | 90 | — | Wukong's throw: 80 |
 | Air grab | 4/4/18 | 90 | 100 | — | Carries into wall bounce |
