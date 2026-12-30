@@ -86,6 +86,10 @@ const CONFIG = {
   hitScaling: { fullHits: 3, step: 0.10, min: 0.40 },
   // hit-stop: both fighters freeze on contact so every hit reads (frames at 60 fps). Inputs pressed during the freeze are kept.
   hitstop: { light: 7, heavy: 11, block: 4, armour: 6, shake: 4 },
+  // Armour flash (look only, no effect on balance): gold laid over the fighter, 0 = none, 1 = solid gold.
+  // on: strength on the first armoured frame, easing down to hold over onFrames. absorb: strength after a hit is soaked, fading out over fade frames.
+  // pop: near-white frames at the start of the absorb freeze.
+  armourFx: { color: 0xffc21a, popColor: 0xfff1a8, on: 0.65, hold: 0.4, onFrames: 4, pop: 3, absorb: 0.65, fade: 8 },
   chars: {
     wukong: {
       name: 'SUN WUKONG', color: 0x6e5a33, accent: 0xd4ad44,
@@ -175,6 +179,18 @@ class Fighter {
   armoured() {
     const m = this.move;
     return this.state === 'attack' && m.armour && this.mf >= m.armour[0] && this.mf <= m.armour[1] && this.armourHits > 0;
+  }
+  // gold overlay for the armour window; null when there is none
+  armourGlow(freezeAge) {
+    const fx = CONFIG.armourFx, m = this.move;
+    if (this.state !== 'attack' || !m.armour) return null;
+    if (this.armoured()) {
+      const k = Math.min(1, (this.mf - m.armour[0]) / fx.onFrames);
+      return { color: fx.color, alpha: fx.on + (fx.hold - fx.on) * k };
+    }
+    if (this.armourHits > 0 || this.flash <= 0) return null;       // only after a hit was soaked
+    if (freezeAge < fx.pop) return { color: fx.popColor, alpha: 1 };
+    return { color: fx.color, alpha: fx.absorb * Math.min(1, this.flash / fx.fade) };
   }
   startMove(name) {
     let n = name;
@@ -351,7 +367,7 @@ class Fight extends Phaser.Scene {
     this.g = this.add.graphics().setDepth(10);
     this.dbgG = this.add.graphics().setDepth(12);
     this.artOK = !this.artFailed && this.textures.exists('wk_heavy') && this.textures.exists('wk_light1');
-    this.sprites = {};
+    this.sprites = {}; this.glows = {};
     this.hud = this.add.graphics().setDepth(30);
     const T = (x, y, s, size, extra = {}) => this.add.text(x, y, s, Object.assign({ fontFamily: 'system-ui,sans-serif', fontSize: size, fontStyle: '800', color: '#ffffff' }, extra)).setDepth(31);
     this.nameL = T(40, 66, '', '28px'); this.nameR = T(1240, 66, '', '28px').setOrigin(1, 0);
@@ -549,7 +565,7 @@ class Fight extends Phaser.Scene {
     this.shakeTarget = d;
     if (d.armoured()) {
       this.hitstop = this.hitstopTotal = hsc.armour;
-      d.armourHits--; this.damage(d, m.dmg, false); d.flash = 8; push(m.push * 0.5); return;
+      d.armourHits--; this.damage(d, m.dmg, false); d.flash = CONFIG.armourFx.fade; push(m.push * 0.5); return;
     }
     // block
     if ((d.state === 'block' || d.state === 'blockstun') && d.grounded) {
@@ -619,7 +635,7 @@ class Fight extends Phaser.Scene {
     [this.nameL, this.nameR, this.timerTxt].forEach(t => t.setVisible(showGame));
     this.stateL.setVisible(false); this.stateR.setVisible(false);
     this.hud.clear();
-    if (!showGame) { Object.values(this.sprites).forEach(s => s.setVisible(false)); return; }
+    if (!showGame) { [...Object.values(this.sprites), ...Object.values(this.glows)].forEach(s => s.setVisible(false)); return; }
 
     [this.p1, this.p2].forEach(f => this.drawFighter(g, f));
     if (CONFIG.debug) {
@@ -639,7 +655,7 @@ class Fight extends Phaser.Scene {
     const a = CONFIG.art[f.key];
     if (!a || !this.artOK) return null;
     let spr = this.sprites[f.side];
-    if (!spr || spr.artKey !== f.key) { if (spr) spr.destroy(); spr = this.add.sprite(0, 0, a.idle.keys[0], 0).setDepth(11); spr.artKey = f.key; this.sprites[f.side] = spr; }
+    if (!spr || spr.artKey !== f.key) { if (spr) spr.destroy(); spr = this.add.sprite(0, 0, a.idle.keys[0], 0).setDepth(11 + f.side * 0.2); spr.artKey = f.key; this.sprites[f.side] = spr; }
     return spr;
   }
 
@@ -686,8 +702,19 @@ class Fight extends Phaser.Scene {
 
   shakeOf(f) { return this.hitstop > 0 && this.shakeTarget === f ? (this.hitstop % 2 ? 1 : -1) * CONFIG.hitstop.shake : 0; }
 
+  glowOf(f) { return f.armourGlow(this.hitstop > 0 && this.shakeTarget === f ? this.hitstopTotal - this.hitstop : 99); }
+
+  // painted fighters: a flat gold copy of the current drawing on top, so it reads on any fur or cloth colour
+  drawGlow(f, spr, glow) {
+    let o = this.glows[f.side];
+    if (!glow || !spr) { if (o) o.setVisible(false); return; }
+    if (!o) o = this.glows[f.side] = this.add.sprite(0, 0, spr.texture.key, 0).setDepth(11.1 + f.side * 0.2);
+    o.setVisible(true).setTexture(spr.texture.key, spr.frame.name).setScale(spr.scaleX, spr.scaleY).setFlipX(spr.flipX)
+      .setOrigin(spr.originX, spr.originY).setPosition(spr.x, spr.y).setTintFill(glow.color).setAlpha(glow.alpha);
+  }
+
   drawFighter(g, f) {
-    const c = f.c, hu = f.hurtbox(), w = c.w, h = c.h;
+    const glow = this.glowOf(f), c = f.c, hu = f.hurtbox(), w = c.w, h = c.h;
     const spr = this.spriteFor(f);
     if (spr) {
       const art = this.pickArt(f);
@@ -698,16 +725,18 @@ class Fight extends Phaser.Scene {
       spr.setPosition(f.x + (f.state === 'hitstun' ? -f.facing * 6 : 0) + this.shakeOf(f), f.y + crouch);
       if (f.state === 'ko' && !CONFIG.art[f.key].ko) spr.setTint(0x666666);
       else if (f.state === 'ko') spr.clearTint();
-      else if (CONFIG.art[f.key].react ? (this.hitstop > 0 && this.shakeTarget === f && f.state === 'hitstun' && this.hitstopTotal - this.hitstop < 3) : f.flash > 0) spr.setTintFill(0xffffff);   // painted fighters: a 3-frame white pop, then the painted impact pose shows
+      else if (CONFIG.art[f.key].react ? (this.hitstop > 0 && this.shakeTarget === f && f.state === 'hitstun' && this.hitstopTotal - this.hitstop < 3) : f.flash > 0 && !glow) spr.setTintFill(0xffffff);   // painted fighters: a 3-frame white pop, then the painted impact pose shows
       else if (f.state === 'hitstun' && !CONFIG.art[f.key].react) spr.setTint(0xffb0a0);
       else spr.clearTint();
+      this.drawGlow(f, spr, glow);
       if ((f.state === 'block' || f.state === 'blockstun') && !CONFIG.art[f.key].react) { g.fillStyle(0x7fc8ff, 0.7).fillRect(f.x + f.facing * (w / 2 + 4) - 6, hu.t + 20, 12, h * 0.7); }
       if (f.state === 'attack' && !CONFIG.art[f.key][f.moveName]) this.drawReach(g, f);
       return;
     }
     if (this.sprites[f.side]) this.sprites[f.side].setVisible(false);
+    this.drawGlow(f, null, null);
     let col = c.color;
-    if (f.flash > 0) col = f.armoured() || (f.state === 'attack' && f.move && f.move.armour) ? 0xfff1a8 : 0xffffff;
+    if (f.flash > 0 && !glow) col = 0xffffff;
     if (f.state === 'ko') col = 0x555555;
     // shadow
     g.fillStyle(0x000000, 0.18).fillEllipse(f.x, CONFIG.groundY + 4, w * 1.3, 14);
@@ -717,7 +746,8 @@ class Fight extends Phaser.Scene {
     // head + facing marker
     g.fillStyle(c.accent, 1).fillRect(f.x - w * 0.28, top + 8, w * 0.56, 30);
     g.fillStyle(0x111111, 1).fillRect(f.x + f.facing * w * 0.12 - 4, top + 18, 8, 8);
-    // armour glow
+    // armour flash
+    if (glow) g.fillStyle(glow.color, glow.alpha).fillRect(hu.l, top, w, h - crouch);
     if (f.armoured()) { g.lineStyle(4, 0xf2c94c, 1).strokeRect(hu.l - 4, top - 4, w + 8, h - crouch + 8); }
     // block shield
     if (f.state === 'block' || f.state === 'blockstun') { g.fillStyle(0x7fc8ff, 0.7).fillRect(f.x + f.facing * (w / 2 + 4) - 6, top + 20, 12, h * 0.7); }
