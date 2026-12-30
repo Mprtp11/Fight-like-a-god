@@ -112,13 +112,14 @@ const CONFIG = {
       jumpVy: -23, jumpVx: 8.4,   // Big Leap: 1.4x distance
       maxLights: 2,
       moves: {
-        light:  { startup: 6,  active: 3, recovery: 10, dmg: 32, range: 120, onBlock: -2, onHit: 4, push: 6,  hy: [0.55, 0.75] },
+        light:  { startup: 6,  active: 3, recovery: 10, dmg: 32, range: 120, onBlock: -2, onHit: 4, push: 6,  hy: [0.55, 0.75] },  // gada-head thrust
+        light2: { startup: 6,  active: 3, recovery: 10, dmg: 32, range: 120, onBlock: -2, onHit: 4, push: 6,  hy: [0.55, 0.75] },  // palm strike: own art, same numbers as light
         heavy:  { startup: 16, active: 5, recovery: 20, dmg: 85, range: 200, onBlock: -8, onHit: 3, push: 18, hy: [0.35, 0.75], armour: [4, 16] }
       }
     }
   },
-  // Phase 1.5 art test: painted Wukong sprites (idle on ones, Light 1 on twos)
-  artVersion: '2026-12-20e',   // bump when sprites change so phones don't show cached art
+  // Phase 1.5 art test: both fighters painted
+  artVersion: '2026-12-30a',   // bump when sprites change so phones don't show cached art
   art: {
     wukong: {
       scale: 1,               // sheets are pre-scaled so the body matches the 168 px hurtbox
@@ -136,9 +137,27 @@ const CONFIG = {
       jump: { key: 'wk_jump', file: 'wukong-jump.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94 },  // 0 take-off, 1 rising, 2 tuck, 3 falling, 4 landing
       dash: { key: 'wk_dash', file: 'wukong-dash.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94 },  // 0 burst, 1 flying, 2 brake
       ko:   { key: 'wk_ko',   file: 'wukong-ko.webp',   fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
-              times: [8, 18, 26] },  // knocked back, falling, impact; then lying still
+              times: [8, 18, 26, 34] },  // knocked back, falling, impact, settle; then lying still
       heavy: { key: 'wk_heavy', file: 'wukong-heavy.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
                holds: [10, 5, 4, 6, 7, 7] }  // long staff thrust: 15 startup / 4 active / 20 recovery
+    },
+    // Hanuman: approved r2 drawings with the tail and scarf follow-through baked in, so most drawings have several cells ("on twos")
+    hanuman: {
+      scale: 1,                // 779 px master drawing -> the 178 px hurtbox
+      idle:   { keys: ['hn_idle'], file: ['hanuman-idle.webp'], fw: 180, fh: 200, perSheet: 84, frames: 84, ox: 0.6833, oy: 0.975 },
+      walk:   { key: 'hn_walk', file: 'hanuman-walk.webp', fw: 198, fh: 200, ox: 0.6162, oy: 0.975, frames: 28, stride: 214 },  // stride: px of ground covered per loop, so the feet match any walk speed
+      dash:   { key: 'hn_dash', file: 'hanuman-dash.webp', fw: 214, fh: 200, ox: 0.5748, oy: 0.975, holds: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2] },  // wind-up 2, launch 4, travel 8, brake 6, recover 4
+      dashBack: { key: 'hn_dashback', file: 'hanuman-dashback.webp', fw: 210, fh: 198, ox: 0.581, oy: 0.9798, holds: [2, 1, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2] },  // push 3, hop 11, land 6, settle 4
+      jump:   { key: 'hn_jump', file: 'hanuman-jump.webp', fw: 194, fh: 200, ox: 0.6289, oy: 0.975,   // 0 crouch, 1 take-off, 2 tuck, 3 falling, 4 landing, 5 settle
+                crouch: 2, riseTo: -14, tuckTo: 4, settle: [7, 13] },  // crouch is pinned to the ground for 2 frames; settle plays over idle (look only, any input cuts it)
+      light:  { key: 'hn_light1', file: 'hanuman-light1.webp', fw: 324, fh: 214, ox: 0.3765, oy: 0.9766, holds: [2, 1, 2, 1, 2, 1, 2, 2, 2, 1, 2, 1] },  // gada-head thrust, 6 drawings: 6 / 3 / 10
+      light2: { key: 'hn_light2', file: 'hanuman-light2.webp', fw: 228, fh: 198, ox: 0.5351, oy: 0.9798, holds: [2, 1, 2, 1, 2, 1, 2, 2, 2, 1, 2, 1] },  // palm strike, 6 drawings: 6 / 3 / 10
+      heavy:  { key: 'hn_heavy', file: 'hanuman-heavy.webp', fw: 246, fh: 248, ox: 0.5122, oy: 0.9758, holds: [4, 3, 5, 4, 5, 10, 10],
+                stompFx: 16 },   // leaping stomp: 16 / 5 / 20; stompFx = frames the placeholder shockwave lasts
+      react:  { key: 'hn_react', file: 'hanuman-reactions.webp', fw: 242, fh: 200, ox: 0.5537, oy: 0.97, dip: 0,
+                hitStop: 5, hit: 12, guard: 17, blockStop: 2, block: 11 },   // cell counts, in order: hit freeze, hit stun, guard (its index), block freeze, block stun
+      ko:     { key: 'hn_ko', file: 'hanuman-ko.webp', fw: 314, fh: 188, ox: 0.4904, oy: 0.9681,
+                times: [10, 22, 27, 34], dustAt: 27, dustX: 110 }  // last blow, buckle, topple, slam; then out cold
     }
   },
   ai: {
@@ -166,7 +185,7 @@ class Fighter {
     this.state = 'idle'; this.t = 0; this.stun = 0;
     this.move = null; this.moveName = null; this.mf = 0;
     this.hasHit = false; this.attackId = 0; this.chain = 0; this.lightsUsed = 0;
-    this.armourHits = 0; this.comboHits = 0; this.flash = 0;
+    this.armourHits = 0; this.comboHits = 0; this.flash = 0; this.landF = -99;
     this.buf = { light: -99, heavy: -99, jump: -99, dash: -99 }; this.dashDir = 0;
   }
   get grounded() { return this.y >= CONFIG.groundY - 0.01; }
@@ -355,18 +374,21 @@ class Controls {
 class Fight extends Phaser.Scene {
   constructor() { super('fight'); }
   preload() {
-    const a = CONFIG.art.wukong;
-    this.load.on('loaderror', () => { this.artFailed = true; });
     const v = '?v=' + CONFIG.artVersion, sheet = (key, file, o) => this.load.spritesheet(key, file + v, { frameWidth: o.fw, frameHeight: o.fh });
-    a.idle.keys.forEach((k, i) => sheet(k, a.idle.file[i], a.idle));
-    ['heavy', 'light', 'light2', 'light3', 'walk', 'react', 'jump', 'dash', 'ko'].forEach(n => sheet(a[n].key, a[n].file, a[n]));
+    Object.values(CONFIG.art).forEach(a => {
+      a.idle.keys.forEach((k, i) => sheet(k, a.idle.file[i], a.idle));
+      Object.values(a).filter(o => o.key).forEach(o => sheet(o.key, o.file, o));
+    });
   }
   create() {
     this.frame = 0; this.acc = 0; this.phase = 'menu';
     this.drawBackground();
     this.g = this.add.graphics().setDepth(10);
     this.dbgG = this.add.graphics().setDepth(12);
-    this.artOK = !this.artFailed && this.textures.exists('wk_heavy') && this.textures.exists('wk_light1');
+    this.fxG = this.add.graphics().setDepth(11.7);
+    // a fighter is painted only if all of his sheets loaded; otherwise he falls back to the block
+    this.artOK = {};
+    Object.entries(CONFIG.art).forEach(([k, a]) => { this.artOK[k] = [...a.idle.keys, ...Object.values(a).filter(o => o.key).map(o => o.key)].every(t => this.textures.exists(t)); });
     this.sprites = {}; this.glows = {};
     this.hud = this.add.graphics().setDepth(30);
     const T = (x, y, s, size, extra = {}) => this.add.text(x, y, s, Object.assign({ fontFamily: 'system-ui,sans-serif', fontSize: size, fontStyle: '800', color: '#ffffff' }, extra)).setDepth(31);
@@ -403,7 +425,7 @@ class Fight extends Phaser.Scene {
     const bg = this.add.graphics(); bg.fillStyle(0x0b1118, 0.82).fillRect(0, 0, W, H); this.menu.add(bg);
     const T = (y, s, size, color = '#ffffff') => this.add.text(640, y, s, { fontFamily: 'system-ui,sans-serif', fontSize: size, fontStyle: '800', color }).setOrigin(0.5);
     this.menu.add(T(150, 'WUKONG  vs  HANUMAN', '64px'));
-    this.menu.add(T(215, 'Greybox · Phase 1.5 art test (Wukong fully painted)', '22px', '#9fb7c9'));
+    this.menu.add(T(215, 'Greybox · Phase 1.5 art test (both fighters painted)', '22px', '#9fb7c9'));
     const btn = (x, y, w, h, label, fill, cb) => {
       const r = this.add.rectangle(x, y, w, h, fill).setInteractive({ useHandCursor: true });
       const t = this.add.text(x, y, label, { fontFamily: 'system-ui,sans-serif', fontSize: '26px', fontStyle: '800', color: '#ffffff' }).setOrigin(0.5);
@@ -519,7 +541,7 @@ class Fight extends Phaser.Scene {
         if (f.t >= c.dashFrames) { f.state = 'idle'; f.vx = 0; }
         break;
       case 'jump':
-        if (f.grounded && f.vy >= 0) { f.state = 'land'; f.t = 0; f.vx = 0; }
+        if (f.grounded && f.vy >= 0) { f.state = 'land'; f.t = 0; f.vx = 0; f.landF = this.frame; }
         break;
       case 'land': if (f.t >= 4) f.state = 'idle'; break;
       case 'ko': f.vx *= 0.9; break;
@@ -627,7 +649,7 @@ class Fight extends Phaser.Scene {
 
   // ---------------- drawing ----------------
   render() {
-    const g = this.g; g.clear(); this.dbgG.clear();
+    const g = this.g; g.clear(); this.dbgG.clear(); this.fxG.clear();
     const showGame = !!this.p1;
     this.controls.visible = this.phase !== 'menu' && this.phase !== 'over';
     this.controls.draw();
@@ -653,7 +675,7 @@ class Fight extends Phaser.Scene {
 
   spriteFor(f) {
     const a = CONFIG.art[f.key];
-    if (!a || !this.artOK) return null;
+    if (!a || !this.artOK[f.key]) return null;
     let spr = this.sprites[f.side];
     if (!spr || spr.artKey !== f.key) { if (spr) spr.destroy(); spr = this.add.sprite(0, 0, a.idle.keys[0], 0).setDepth(11 + f.side * 0.2); spr.artKey = f.key; this.sprites[f.side] = spr; }
     return spr;
@@ -664,16 +686,17 @@ class Fight extends Phaser.Scene {
   pickArt(f) {
     const a = CONFIG.art[f.key];
     const art = f.state === 'attack' && f.move && a[f.moveName];
-    if (art) {
-      let t = f.mf, i = 0;
-      while (i < art.holds.length - 1 && t >= art.holds[i]) { t -= art.holds[i]; i++; }
-      return { key: art.key, frame: i, ox: art.ox, oy: art.oy };
-    }
+    const held = (o, t) => { let i = 0; while (i < o.holds.length - 1 && t >= o.holds[i]) { t -= o.holds[i]; i++; } return { key: o.key, frame: i, ox: o.ox, oy: o.oy }; };
+    if (art) return held(art, f.mf);
     const has = n => a[n] && this.textures.exists(a[n].key), pickOf = (n, i) => ({ key: a[n].key, frame: i, ox: a[n].ox, oy: a[n].oy });
     if ((f.state === 'jump' || f.state === 'land') && has('jump')) {
-      if (f.state === 'land') return pickOf('jump', 4);
-      return pickOf('jump', f.t < 3 ? 0 : f.vy < -5 ? 1 : f.vy <= 5 ? 2 : 3);
+      const j = a.jump;
+      if (f.state === 'land' || (f.grounded && f.t > 2)) return pickOf('jump', 4);   // touchdown frame: speed is already 0, so don't flash the tuck
+      if (j.crouch && f.t < j.crouch) return Object.assign(pickOf('jump', 0), { pin: true });
+      return pickOf('jump', !j.crouch && f.t < 3 ? 0 : f.vy < (j.riseTo ?? -5) ? 1 : f.vy <= (j.tuckTo ?? 5) ? 2 : 3);
     }
+    if (f.state === 'idle' && a.jump.settle && this.frame - f.landF < a.jump.settle[1]) return pickOf('jump', this.frame - f.landF < a.jump.settle[0] ? 4 : 5);
+    if (f.state === 'dash' && a.dash.holds) return held(f.dashDir !== f.facing ? a.dashBack : a.dash, f.t);
     if (f.state === 'dash' && has('dash')) {
       if (f.dashDir !== f.facing) return pickOf('dash', 2);          // back-dash: the leaning-back brake pose
       const p = f.t / f.c.dashFrames;
@@ -681,17 +704,25 @@ class Fight extends Phaser.Scene {
     }
     if (f.state === 'ko' && has('ko')) {
       const since = this.frame - (f.reactStart || 0), t = a.ko.times;
-      return pickOf('ko', since < t[0] ? 0 : since < t[1] ? 1 : since < t[2] ? 2 : 4);
+      const n = t.findIndex(e => since < e);
+      return pickOf('ko', n < 0 ? t.length : n);
     }
     if (a.react && this.textures.exists(a.react.key)) {
       const r = a.react, since = this.frame - (f.reactStart || 0);   // the frame counter pauses during hit-stop, so the impact drawing holds through it
       const pick = i => ({ key: r.key, frame: i, ox: r.ox, oy: r.oy });
+      if (r.hit) {      // cells on twos: some play during the freeze, the rest after it
+        const frozen = this.hitstop > 0 && this.shakeTarget === f, age = this.hitstopTotal - this.hitstop, b = r.guard + 1;
+        if (f.state === 'airhit') return pick(frozen ? Math.min(age >> 1, r.hitStop - 1) : r.hitStop + Math.min(since >> 1, 2));
+        if (f.state === 'hitstun') return pick(frozen ? Math.min(age >> 1, r.hitStop - 1) : r.hitStop + Math.min(since >> 1, r.hit - 1));
+        if (f.state === 'blockstun') return pick(frozen ? b + Math.min(age >> 1, r.blockStop - 1) : b + r.blockStop + Math.min(since < 5 ? since >> 1 : 3 + (since - 5 >> 1), r.block - 1));
+        if (f.state === 'block') return pick(r.guard);
+      }
       if (f.state === 'hitstun' || f.state === 'airhit' || f.state === 'ko') return pick(f.state === 'hitstun' && since >= r.hitHold ? 1 : 0);
       if (f.state === 'blockstun') return pick(since < r.blockHold ? 3 : 2);
       if (f.state === 'block') return pick(2);
     }
     if (f.state === 'walk' && a.walk && this.textures.exists(a.walk.key)) {
-      const fwd = Math.sign(f.vx) === f.facing, hold = fwd ? a.walk.fwdHold : a.walk.backHold;
+      const fwd = Math.sign(f.vx) === f.facing, hold = a.walk.stride ? a.walk.stride / a.walk.frames / (fwd ? f.c.walk : f.c.backWalk) : fwd ? a.walk.fwdHold : a.walk.backHold;
       const step = Math.floor(this.frame / hold) % a.walk.frames;
       return { key: a.walk.key, frame: fwd ? step : a.walk.frames - 1 - step, ox: a.walk.ox, oy: a.walk.oy };   // walking back = the loop in reverse
     }
@@ -710,7 +741,7 @@ class Fight extends Phaser.Scene {
     if (!glow || !spr) { if (o) o.setVisible(false); return; }
     if (!o) o = this.glows[f.side] = this.add.sprite(0, 0, spr.texture.key, 0).setDepth(11.1 + f.side * 0.2);
     o.setVisible(true).setTexture(spr.texture.key, spr.frame.name).setScale(spr.scaleX, spr.scaleY).setFlipX(spr.flipX)
-      .setOrigin(spr.originX, spr.originY).setPosition(spr.x, spr.y).setTintFill(glow.color).setAlpha(glow.alpha);
+      .setOrigin(spr.originX, spr.originY).setPosition(spr.x, spr.y).setDepth(spr.depth + 0.05).setTintFill(glow.color).setAlpha(glow.alpha);
   }
 
   drawFighter(g, f) {
@@ -718,17 +749,19 @@ class Fight extends Phaser.Scene {
     const spr = this.spriteFor(f);
     if (spr) {
       const art = this.pickArt(f);
-      const crouch = f.state === 'hitstun' ? 8 : 0;
+      const crouch = f.state === 'hitstun' ? CONFIG.art[f.key].react.dip ?? 8 : 0;
       g.fillStyle(0x000000, 0.22).fillEllipse(f.x, CONFIG.groundY + 4, w * 2.6, 16);
       spr.setVisible(true).setTexture(art.key, art.frame).setScale(CONFIG.art[f.key].scale);
+      spr.setDepth(11 + f.side * 0.2 + (f.state === 'attack' ? 0.3 : 0));      // the attacker is drawn in front, so the weapon is never hidden at contact
       spr.setFlipX(f.facing < 0).setOrigin(f.facing < 0 ? 1 - art.ox : art.ox, art.oy);
-      spr.setPosition(f.x + (f.state === 'hitstun' ? -f.facing * 6 : 0) + this.shakeOf(f), f.y + crouch);
+      spr.setPosition(f.x + (f.state === 'hitstun' ? -f.facing * 6 : 0) + this.shakeOf(f), art.pin ? CONFIG.groundY : f.y + crouch);
       if (f.state === 'ko' && !CONFIG.art[f.key].ko) spr.setTint(0x666666);
       else if (f.state === 'ko') spr.clearTint();
       else if (CONFIG.art[f.key].react ? (this.hitstop > 0 && this.shakeTarget === f && f.state === 'hitstun' && this.hitstopTotal - this.hitstop < 3) : f.flash > 0 && !glow) spr.setTintFill(0xffffff);   // painted fighters: a 3-frame white pop, then the painted impact pose shows
       else if (f.state === 'hitstun' && !CONFIG.art[f.key].react) spr.setTint(0xffb0a0);
       else spr.clearTint();
       this.drawGlow(f, spr, glow);
+      this.drawGroundFx(f);
       if ((f.state === 'block' || f.state === 'blockstun') && !CONFIG.art[f.key].react) { g.fillStyle(0x7fc8ff, 0.7).fillRect(f.x + f.facing * (w / 2 + 4) - 6, hu.t + 20, 12, h * 0.7); }
       if (f.state === 'attack' && !CONFIG.art[f.key][f.moveName]) this.drawReach(g, f);
       return;
@@ -752,6 +785,27 @@ class Fight extends Phaser.Scene {
     // block shield
     if (f.state === 'block' || f.state === 'blockstun') { g.fillStyle(0x7fc8ff, 0.7).fillRect(f.x + f.facing * (w / 2 + 4) - 6, top + 20, 12, h * 0.7); }
     if (f.state === 'attack') this.drawReach(g, f);
+  }
+
+  // placeholder ground effects until the shared effects layer is drawn: Hanuman's stomp shockwave and KO dust
+  drawGroundFx(f) {
+    const a = CONFIG.art[f.key], g = this.fxG, y = CONFIG.groundY + 4;
+    const dust = (x, r, k, n) => {
+      for (let i = 0; i < n; i++) {
+        const u = i / (n - 1) * 2 - 1, s = (9 + (i * 7) % 8) * (0.7 + k * 0.6);
+        g.fillStyle(0xb09c7c, 0.5 * (1 - k)).fillEllipse(x + u * r, y - 4 - (1 - u * u) * 5 - k * 12 * (i % 3), s * 2, s * 1.3);
+      }
+    };
+    if (f.state === 'attack' && a[f.moveName] && a[f.moveName].stompFx && f.mf >= f.move.startup) {
+      const k = (f.mf - f.move.startup) / a[f.moveName].stompFx; if (k >= 1) return;
+      const r = f.move.range * (0.6 + 0.4 * Math.sqrt(k));     // the front stops at the attack's real reach
+      g.lineStyle(5, 0xffecb4, 1 - k).strokeEllipse(f.x, y, r * 2, r * 0.3);
+      dust(f.x, r * 0.95, k, 15);
+    }
+    if (f.state === 'ko' && a.ko.dustAt) {
+      const k = (this.frame - (f.reactStart || 0) - a.ko.dustAt) / 24;
+      if (k >= 0 && k < 1) dust(f.x + f.facing * a.ko.dustX * 0.5, a.ko.dustX * (0.8 + k * 0.5), k, 9);
+    }
   }
 
   drawReach(g, f) {

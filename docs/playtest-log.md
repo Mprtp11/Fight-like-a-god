@@ -2,6 +2,16 @@
 
 Findings from real play sessions, kept separate from design intent (`balance-spec.md`). Dated, short, point-form. Every balance change gets a line here.
 
+## 2026-12-30 — Hanuman's painted art goes in (build note, not a playtest)
+
+- No balance numbers changed. Hanuman's second light is now its own move entry (`light2`, palm strike) with the same numbers as `light`, so it can have its own art.
+- All five KO drawings now show, for both fighters.
+- The attacker is drawn in front, so the weapon isn't hidden at contact.
+
+Found while testing, not changed (one lever at a time, needs a decision):
+- Hanuman Light 1: the painted gada reaches 199 px, the hitbox 120 px. It connects up to 150 px between the fighters' centres, so from about 150 to 230 px the gada visibly touches Wukong and misses.
+- Hanuman L-L-H doesn't truly combo: even with the fastest input Wukong is out of hit-stun before the Heavy lands, so he can block it.
+
 ## 2026-12-19 — Phase 1 greybox, first phone session (designer self-test)
 
 Build: Phase 1 greybox (rectangles, walk/jump/dash, light/heavy chains, block, Hanuman heavy armour, 3 AI difficulties, best of 3). Tester: the designer, on a phone, vs Easy AI.
