@@ -2,6 +2,35 @@
 
 Findings from real play sessions, kept separate from design intent (`balance-spec.md`). Dated, short, point-form. Every balance change gets a line here.
 
+## 2026-12-30 — Hanuman's new Heavy goes in (build note, not a playtest)
+
+- The golf swing (approved by the designer) replaces the stomp stand-in. Speed, damage, range, push and armour unchanged
+- One change: hit height 23–50% → 5–49% of his height, measured from the drawing (the gada swings low)
+- Measured: connects up to 230 px between centres, as before. L-L-L-H is still a true combo from 90 and 110 px, 177 damage. A jump can still avoid it
+- AI vs AI, 30 matches per setting: Hanuman wins 12 / 19 / 39% of rounds (was 17 / 19 / 38%, within noise)
+
+## 2026-12-30 — first playtest with both fighters painted (designer)
+
+Findings:
+- "Scale of characters are not correct": Hanuman read as smaller than Wukong
+- "Shift current heavy to light" and "make new heavy"
+
+Changes made:
+- Hanuman's size: 178 → 270 px tall, 1.6x Wukong's 168 (the design-system rule). Hurtbox follows the art: 74 x 178 → 112 x 270. Attack heights stay at about the same height above the ground
+- Leaping stomp is now Hanuman's Light 3 (12/3/14, 36 damage, range 200, −3 on block, no armour). Combo is L-L-L-H, 177 damage, 19% of Wukong's HP (cap 25%). It connects as a true combo
+- Heavy: numbers unchanged, showed the stomp until the new move was drawn (see the entry above)
+
+AI vs AI, 30 matches per setting, share of rounds Hanuman wins (easy / medium / hard): before 14 / 0 / 0%, now 11 / 12 / 13%. He is far too weak, and was before this change.
+
+Change after that (designer's decision):
+- Hanuman Light 1 range 120 → 290 so it hits as far as the painted gada reaches. Far over the ±10% rule on purpose: it corrects art and hitbox not matching. Nothing else changed
+- Measured: it now connects up to 320 px between centres (was 150); Wukong's Light 1 connects to 256
+- AI vs AI, 30 matches per setting: 17 / 19 / 38% (small sample, noisy)
+
+Open:
+- Light 2 still hits only to 120, so the full combo works from about 110 px. From 130 px out, Light 1 lands and Light 2 whiffs
+- Light 2's palm now passes above Wukong's head. It needs a lower redraw
+
 ## 2026-12-30 — Hanuman's painted art goes in (build note, not a playtest)
 
 - No balance numbers changed. Hanuman's second light is now its own move entry (`light2`, palm strike) with the same numbers as `light`, so it can have its own art.
