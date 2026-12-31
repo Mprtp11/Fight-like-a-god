@@ -2,6 +2,14 @@
 
 Findings from real play sessions, kept separate from design intent (`balance-spec.md`). Dated, short, point-form. Every balance change gets a line here.
 
+## 2026-12-31 — Fighters keep one body size across all moves (designer feedback)
+
+- Designer: "i can see few some problem with size change in between animations"
+- Cause: the paintings themselves. Head, foot and torso were measured in every drawing against idle. Hanuman's golf swing-up came out about 25% too big, his lunges, backhand and KO 10–20% too big, his hit reaction about 10%. Wukong's tail whip, block, dash, jump and KO came out about 10% too small
+- Fix: each drawing has a `size` in `CONFIG.art`, scaled around the planted foot. Idle and walk are the reference and are unchanged
+- Look only. Damage, speed, range, hurtboxes and hit areas are unchanged. At the hit, the weapons still end within about 25 px of each move's range
+- Left over: where the painted head is big but the torso is right (backhand), the size is a compromise. A perfect match needs a redraw
+
 ## 2026-12-31 — Forest stage goes in (build note, not a playtest)
 
 - Painted forest stage replaces the greybox background: flat stone floor with a brick face, snow peak, waterfall, castle ruin. Prototype standard

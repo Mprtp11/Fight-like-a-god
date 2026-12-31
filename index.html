@@ -123,25 +123,27 @@ const CONFIG = {
   },
   // Phase 1.5 art test: both fighters painted
   artVersion: '2026-12-31j',   // bump when sprites change so phones don't show cached art
+  // size: scale of each drawing, so his body stays the same size as in idle (the paintings came out up to 25% too big or small).
+  // foot: the spot that stays put when a drawing is scaled, in px in front of (+) or behind (-) the fighter's centre: the planted foot.
   art: {
     wukong: {
       scale: 1,               // sheets are pre-scaled so the body matches the 168 px hurtbox
       idle:  { keys: ['wk_idle_a', 'wk_idle_b'], file: ['wukong-idle-a.webp', 'wukong-idle-b.webp'], fw: 384, fh: 300, perSheet: 30, frames: 60, ox: 0.5283, oy: 0.94 },
-      light:  { key: 'wk_light1', file: 'wukong-light1.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
+      light:  { key: 'wk_light1', size: [1, 1, 1.06, 1.06, 1.02, 1], foot: 105, file: 'wukong-light1.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
                 holds: [3, 2, 3, 3, 3, 3] },  // choked-up chest jab: 5 / 3 / 9
-      light2: { key: 'wk_light2', file: 'wukong-light2.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
+      light2: { key: 'wk_light2', size: [1, 1, 1, 0.95, 1, 1], foot: 105, file: 'wukong-light2.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
                 holds: [3, 2, 3, 3, 3, 3] },  // upward flick: 5 / 3 / 9
-      light3: { key: 'wk_light3', file: 'wukong-light3.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
+      light3: { key: 'wk_light3', size: [1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.08, 1], foot: 105, file: 'wukong-light3.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
                 holds: [3, 2, 2, 2, 3, 3, 3, 4, 3] },  // spinning tail whip, 9 drawings: 9 / 3 / 13
       walk:  { key: 'wk_walk', file: 'wukong-walk.webp', fw: 696, fh: 300, ox: 0.4306, oy: 0.94, frames: 8,
                fwdHold: 4, backHold: 5 },   // treadmill loop: planted foot moves 20 game px per drawing (walk 5 px/f x 4, back 4 px/f x 5)
-      react: { key: 'wk_react', file: 'wukong-reactions.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
+      react: { key: 'wk_react', size: [1.04, 1.04, 1.1, 1.1], foot: -130, file: 'wukong-reactions.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
                hitHold: 6, blockHold: 5 },   // drawings: 0 hit impact, 1 hit recovering, 2 block guard, 3 block absorbing
-      jump: { key: 'wk_jump', file: 'wukong-jump.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94 },  // 0 take-off, 1 rising, 2 tuck, 3 falling, 4 landing
-      dash: { key: 'wk_dash', file: 'wukong-dash.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94 },  // 0 burst, 1 flying, 2 brake
-      ko:   { key: 'wk_ko',   file: 'wukong-ko.webp',   fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
+      jump: { key: 'wk_jump', size: [1, 1.06, 1.08, 1.1, 1.06], foot: 0, file: 'wukong-jump.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94 },  // 0 take-off, 1 rising, 2 tuck, 3 falling, 4 landing
+      dash: { key: 'wk_dash', size: [1.08, 1.08, 1.08], foot: 0, file: 'wukong-dash.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94 },  // 0 burst, 1 flying, 2 brake
+      ko:   { key: 'wk_ko', size: [1.08, 1.08, 1.1, 1.1, 1.1], foot: 0,   file: 'wukong-ko.webp',   fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
               times: [8, 18, 26, 34] },  // knocked back, falling, impact, settle; then lying still
-      heavy: { key: 'wk_heavy', file: 'wukong-heavy.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
+      heavy: { key: 'wk_heavy', size: [1, 1, 1.08, 1.08, 1.05, 1], foot: 105, file: 'wukong-heavy.webp', fw: 696, fh: 300, ox: 0.3766, oy: 0.94,
                holds: [10, 5, 4, 6, 7, 7] }  // long staff thrust: 15 startup / 4 active / 20 recovery
     },
     // Hanuman: approved r2 drawings with the tail and scarf follow-through baked in, so most drawings have several cells ("on twos")
@@ -149,17 +151,17 @@ const CONFIG = {
       scale: 1,                // 779 px master drawing -> 270 px, 1.6x Wukong (design rule); the hurtbox follows
       idle:   { keys: ['hn_idle'], file: ['hanuman-idle.webp'], fw: 268, fh: 298, perSheet: 84, frames: 84, ox: 0.6866, oy: 0.9832 },
       walk:   { key: 'hn_walk', file: 'hanuman-walk.webp', fw: 296, fh: 300, ox: 0.6182, oy: 0.9767, frames: 28, stride: 325 },  // stride: px of ground covered per loop, so the feet match any walk speed
-      dash:   { key: 'hn_dash', file: 'hanuman-dash.webp', fw: 322, fh: 298, ox: 0.5745, oy: 0.9866, holds: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2] },  // wind-up 2, launch 4, travel 8, brake 6, recover 4
-      dashBack: { key: 'hn_dashback', file: 'hanuman-dashback.webp', fw: 314, fh: 296, ox: 0.5828, oy: 0.9865, holds: [2, 1, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2] },  // push 3, hop 11, land 6, settle 4
+      dash:   { key: 'hn_dash', size: [1, 0.95, 0.95, 1, 1, 1, 1, 1, 1, 1, 1, 1], foot: -79, file: 'hanuman-dash.webp', fw: 322, fh: 298, ox: 0.5745, oy: 0.9866, holds: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2] },  // wind-up 2, launch 4, travel 8, brake 6, recover 4
+      dashBack: { key: 'hn_dashback', size: [0.95, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95, 1, 1], foot: -79, file: 'hanuman-dashback.webp', fw: 314, fh: 296, ox: 0.5828, oy: 0.9865, holds: [2, 1, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2] },  // push 3, hop 11, land 6, settle 4
       jump:   { key: 'hn_jump', file: 'hanuman-jump.webp', fw: 290, fh: 300, ox: 0.631, oy: 0.98,   // 0 crouch, 1 take-off, 2 tuck, 3 falling, 4 landing, 5 settle
                 crouch: 2, riseTo: -14, tuckTo: 4, settle: [7, 13] },  // crouch is pinned to the ground for 2 frames; settle plays over idle (look only, any input cuts it)
-      light:  { key: 'hn_light1', file: 'hanuman-light1.webp', fw: 488, fh: 320, ox: 0.375, oy: 0.9844, holds: [2, 1, 2, 1, 2, 1, 2, 2, 2, 1, 2, 1] },  // gada-head thrust, 6 drawings: 6 / 3 / 10
-      light2: { key: 'hn_backhand', file: 'hanuman-backhand.webp', fw: 518, fh: 331, ox: 0.3225, oy: 0.9927, holds: [5, 3, 3, 3, 4, 3, 2] },  // backhand gada swing, 5 drawings + golf finish + idle: 8 / 3 / 12
-      light3: { key: 'hn_kick', file: 'hanuman-kick.webp', fw: 402, fh: 332, ox: 0.4801, oy: 0.9897, holds: [3, 5, 3, 4, 4, 4] },  // tall front kick: starts on the backhand's last drawing, 3 new drawings, golf finish, idle: 8 / 3 / 12
-      heavy:  { key: 'hn_golf', file: 'hanuman-golf.webp', fw: 506, fh: 336, ox: 0.5455, oy: 0.9851, holds: [4, 3, 3, 3, 3, 2, 3, 5, 8, 7] },  // golf swing with the gada, 7 drawings + idle: 16 / 5 / 20
-      react:  { key: 'hn_react', file: 'hanuman-reactions.webp', fw: 364, fh: 298, ox: 0.5549, oy: 0.9799, dip: 0,
+      light:  { key: 'hn_light1', size: [1, 1, 0.94, 0.94, 0.9, 0.9, 0.9, 0.9, 1, 1, 1, 1], foot: 150, file: 'hanuman-light1.webp', fw: 488, fh: 320, ox: 0.375, oy: 0.9844, holds: [2, 1, 2, 1, 2, 1, 2, 2, 2, 1, 2, 1] },  // gada-head thrust, 6 drawings: 6 / 3 / 10
+      light2: { key: 'hn_backhand', size: [0.96, 0.96, 0.96, 0.96, 0.9, 0.94, 1], foot: -64, file: 'hanuman-backhand.webp', fw: 518, fh: 331, ox: 0.3225, oy: 0.9927, holds: [5, 3, 3, 3, 4, 3, 2] },  // backhand gada swing, 5 drawings + golf finish + idle: 8 / 3 / 12
+      light3: { key: 'hn_kick', size: [0.9, 1, 0.92, 0.95, 0.94, 1], foot: 60, file: 'hanuman-kick.webp', fw: 402, fh: 332, ox: 0.4801, oy: 0.9897, holds: [3, 5, 3, 4, 4, 4] },  // tall front kick: starts on the backhand's last drawing, 3 new drawings, golf finish, idle: 8 / 3 / 12
+      heavy:  { key: 'hn_golf', size: [0.96, 0.96, 0.96, 0.96, 0.92, 0.92, 0.86, 0.86, 0.94, 1], foot: 55, file: 'hanuman-golf.webp', fw: 506, fh: 336, ox: 0.5455, oy: 0.9851, holds: [4, 3, 3, 3, 3, 2, 3, 5, 8, 7] },  // golf swing with the gada, 7 drawings + idle: 16 / 5 / 20
+      react:  { key: 'hn_react', size: [0.92, 0.92, 0.92, 0.92, 0.92, 0.92, 0.92, 0.92, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95, 0.97, 0.95, 0.95, 0.95, 0.95, 0.95, 0.97, 0.97, 0.97, 0.97, 0.97, 0.97, 0.97, 0.97], foot: -79, file: 'hanuman-reactions.webp', fw: 364, fh: 298, ox: 0.5549, oy: 0.9799, dip: 0,
                 hitStop: 5, hit: 12, guard: 17, blockStop: 2, block: 11 },   // cell counts, in order: hit freeze, hit stun, guard (its index), block freeze, block stun
-      ko:     { key: 'hn_ko', file: 'hanuman-ko.webp', fw: 472, fh: 280, ox: 0.4894, oy: 0.9786,
+      ko:     { key: 'hn_ko', size: [0.92, 0.9, 0.9, 0.9, 0.9], foot: -79, file: 'hanuman-ko.webp', fw: 472, fh: 280, ox: 0.4894, oy: 0.9786,
                 times: [10, 22, 27, 34], dustAt: 27, dustX: 165 }  // last blow, buckle, topple, slam; then out cold
     }
   },
@@ -823,6 +825,8 @@ class Fight extends Phaser.Scene {
 
   glowOf(f) { return f.armourGlow(this.hitstop > 0 && this.shakeTarget === f ? this.hitstopTotal - this.hitstop : 99); }
 
+  sheetOf(f, key) { return Object.values(CONFIG.art[f.key]).find(o => o.key === key); }
+
   // painted fighters: a flat gold copy of the current drawing on top, so it reads on any fur or cloth colour
   drawGlow(f, spr, glow) {
     let o = this.glows[f.side];
@@ -836,13 +840,13 @@ class Fight extends Phaser.Scene {
     const glow = this.glowOf(f), c = f.c, hu = f.hurtbox(), w = c.w, h = c.h;
     const spr = this.spriteFor(f);
     if (spr) {
-      const art = this.pickArt(f);
+      const art = this.pickArt(f), sheet = this.sheetOf(f, art.key), size = sheet?.size?.[art.frame] ?? 1;
       const crouch = f.state === 'hitstun' ? CONFIG.art[f.key].react.dip ?? 8 : 0;
       g.fillStyle(0x000000, 0.22).fillEllipse(f.x, CONFIG.groundY + 4, w * 2.6, 16);
-      spr.setVisible(true).setTexture(art.key, art.frame).setScale(CONFIG.art[f.key].scale);
+      spr.setVisible(true).setTexture(art.key, art.frame).setScale(CONFIG.art[f.key].scale * size);
       spr.setDepth(11 + f.side * 0.2 + (f.state === 'attack' ? 0.3 : 0));      // the attacker is drawn in front, so the weapon is never hidden at contact
       spr.setFlipX(f.facing < 0).setOrigin(f.facing < 0 ? 1 - art.ox : art.ox, art.oy);
-      spr.setPosition(f.x + (f.state === 'hitstun' ? -f.facing * 6 : 0) + this.shakeOf(f), art.pin ? CONFIG.groundY : f.y + crouch);
+      spr.setPosition(f.x + (f.state === 'hitstun' ? -f.facing * 6 : 0) + f.facing * (sheet?.foot ?? 0) * (1 - size) + this.shakeOf(f), art.pin ? CONFIG.groundY : f.y + crouch);
       if (f.state === 'ko' && !CONFIG.art[f.key].ko) spr.setTint(0x666666);
       else if (f.state === 'ko') spr.clearTint();
       else if (CONFIG.art[f.key].react ? (this.hitstop > 0 && this.shakeTarget === f && f.state === 'hitstun' && this.hitstopTotal - this.hitstop < 3) : f.flash > 0 && !glow) spr.setTintFill(0xffffff);   // painted fighters: a 3-frame white pop, then the painted impact pose shows
