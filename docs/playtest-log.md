@@ -7,6 +7,7 @@ Findings from real play sessions, kept separate from design intent (`balance-spe
 - Painted forest stage replaces the greybox background: flat stone floor with a brick face, snow peak, waterfall, castle ruin. Prototype standard
 - Moving parts: waterfall and mist, clouds, valley fog, castle flag, branches, leaves, and a slight view shift as the fighters move
 - Look only. Floor line, stage walls and all balance numbers are unchanged
+- Designer's pick: a wide GoPro-lens look. The painting is bent in code, centred on the fighters' feet line, so that line stays level
 - Birds were tried and cut: the designer found them generic
 - Names and hit counter got a dark edge so they read over the painting
 

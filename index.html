@@ -122,7 +122,7 @@ const CONFIG = {
     }
   },
   // Phase 1.5 art test: both fighters painted
-  artVersion: '2026-12-31b',   // bump when sprites change so phones don't show cached art
+  artVersion: '2026-12-31c',   // bump when sprites change so phones don't show cached art
   art: {
     wukong: {
       scale: 1,               // sheets are pre-scaled so the body matches the 168 px hurtbox
@@ -174,10 +174,10 @@ const CONFIG = {
 // Forest stage (look only, no effect on balance). Positions are game px; speeds are px or frames at 60 fps.
 const FOREST = {
   files: { fs_back: 'forest-back.webp', fs_floor: 'forest-floor.webp', fs_water: 'forest-water.webp' },
-  sway: [{ key: 'fs_sway_l', file: 'forest-sway-l.webp', x: 0, fw: 274, fh: 251 }, { key: 'fs_sway_r', file: 'forest-sway-r.webp', x: 1027, fw: 278, fh: 258 }],
+  sway: [{ key: 'fs_sway_l', file: 'forest-sway-l.webp', x: 0, fw: 274, fh: 270 }, { key: 'fs_sway_r', file: 'forest-sway-r.webp', x: 1027, fw: 278, fh: 294 }],
   swayFrames: 24, swayHold: 10,     // branches: 24 drawings, 4 seconds a loop
   back: { x: -13, y: -12 }, floorY: 593, lean: 9,   // lean: how far the view slides as the fighters move (the floor never moves)
-  fall: { x: 366, y: 259, h: 184, speed: 1.3 }, flag: { x: 964, y: 160, hold: 9 },
+  fall: { x: 326.6, y: 209, h: 194, speed: 1.3, tilt: 0.141 }, flag: { x: 984.2, y: 132, hold: 9, tilt: -0.213 },
   cloudSpeed: 0.09, fogSpeed: 0.14, leaves: 14,
 };
 const W = 1280, H = 720, STEP = 1000 / 60;
@@ -389,8 +389,8 @@ class ForestStage {
     const im = (key, x, y, depth, ox = 0.5, oy = 0.5) => scene.add.image(x, y, key).setOrigin(ox, oy).setDepth(depth);
     this.view = [im('fs_back', B.x, B.y, 0, 0, 0)];                                        // everything that slides with the view
     this.sway = F.sway.map(o => im(o.key, B.x + o.x, B.y, 0.1, 0, 0));
-    this.water = [0, 1].map(i => scene.add.tileSprite(F.fall.x, F.fall.y, 32, F.fall.h, 'fs_water').setOrigin(0.5, 0).setDepth(0.1).setAlpha(i ? 0.45 : 0.9));
-    this.flag = im('fs_flag0', F.flag.x, F.flag.y, 0.1, 0, 0);
+    this.water = [0, 1].map(i => scene.add.tileSprite(F.fall.x, F.fall.y, 32, F.fall.h, 'fs_water').setOrigin(0.5, 0).setDepth(0.1).setAlpha(i ? 0.45 : 0.9).setRotation(F.fall.tilt));
+    this.flag = im('fs_flag0', F.flag.x, F.flag.y, 0.1, 0, 0).setRotation(F.flag.tilt);
     this.view.push(...this.sway, ...this.water, this.flag); this.view.forEach(o => { o.homeX = o.x; });
     this.mist = [0, 1, 2, 3, 4].map(() => im('fs_mist', 0, 0, 0.2));
     this.clouds = [0, 1].map(i => im('fs_cloud', 0, [74, 112][i], 0.2).setScale([0.8, 0.6][i]));
@@ -431,7 +431,7 @@ class ForestStage {
     this.water.forEach((o, i) => { o.tilePositionY = -f * F.fall.speed * (1 + i * 0.6); });
     this.mist.forEach((o, i) => {
       const t = ((f + i * 44) % 220) / 220;
-      o.setPosition(F.fall.x + dx + (i % 2 ? 1 : -1) * t * 24, F.fall.y + F.fall.h - t * 22).setScale(0.5 + t * 0.9).setAlpha(Math.sin(t * Math.PI) * 0.8);
+      o.setPosition(F.fall.x - F.fall.tilt * F.fall.h + dx + (i % 2 ? 1 : -1) * t * 24, F.fall.y + F.fall.h - t * 22).setScale(0.5 + t * 0.9).setAlpha(Math.sin(t * Math.PI) * 0.8);
     });
     // clouds and fog fade in and out between the trees, so they never pass in front of a trunk
     const drift = (o, t, x0, x1, a) => o.setX(x0 + (x1 - x0) * t + dx).setAlpha(Math.sin(t * Math.PI) * a);
