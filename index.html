@@ -67,6 +67,7 @@ html,body{margin:0;height:100%;background:#0b1118;overflow:hidden;touch-action:n
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"></script>
+<script src="stages-lab.js"></script>
 <script>
 {
 // =====================================================================
@@ -386,7 +387,8 @@ class Controls {
 class ForestStage {
   constructor(scene) {
     const F = FOREST, B = F.back; this.f = 0; this.lean = 0; this.makePieces(scene);
-    const im = (key, x, y, depth, ox = 0.5, oy = 0.5) => scene.add.image(x, y, key).setOrigin(ox, oy).setDepth(depth);
+    const im = (key, x, y, depth, ox = 0.5, oy = 0.5) => { const o = scene.add.image(x, y, key).setOrigin(ox, oy).setDepth(depth); this.all.push(o); return o; };
+    this.all = [];
     this.view = [im('fs_back', B.x, B.y, 0, 0, 0)];                                        // everything that slides with the view
     this.sway = F.sway.map(o => im(o.key, B.x + o.x, B.y, 0.1, 0, 0));
     this.water = [0, 1].map(i => scene.add.tileSprite(F.fall.x, F.fall.y, 32, F.fall.h, 'fs_water').setOrigin(0.5, 0).setDepth(0.1).setAlpha(i ? 0.45 : 0.9).setRotation(F.fall.tilt));
@@ -399,6 +401,8 @@ class ForestStage {
     this.leaves = Array.from({ length: F.leaves }, (_, i) => Object.assign(im('fs_leaf' + i % 3, 0, 0, i % 4 ? 0.3 : 0.5), { i }));
     this.step(640);
   }
+
+  destroy() { [...this.all, ...this.water].forEach(o => o.destroy()); }
 
   // small pieces drawn in code: cloud, fog, mist, leaves, flag
   makePieces(scene) {
@@ -464,6 +468,7 @@ class Fight extends Phaser.Scene {
   create() {
     this.frame = 0; this.acc = 0; this.phase = 'menu';
     const stageOK = [...Object.keys(FOREST.files), ...FOREST.sway.map(o => o.key)].every(k => this.textures.exists(k));
+    this.forestOK = stageOK; this.stageId = 'forest';
     if (stageOK) this.stage = new ForestStage(this); else this.drawBackground();
     this.g = this.add.graphics().setDepth(10);
     this.dbgG = this.add.graphics().setDepth(12);
@@ -490,6 +495,15 @@ class Fight extends Phaser.Scene {
 
   tryFullscreen() { /* handled by the page-level full-screen script (first tap, until the player escapes) */ }
 
+  // experimental stages (stages-lab.js): FOREST > SHORE > MOUNTAIN > LAMPS
+  setStage(id) {
+    this.stage?.destroy(); this.stage = null; this.stageId = id;
+    const lab = (window.STORY_STAGES || {})[id];
+    if (lab) this.stage = lab.make(this); else if (this.forestOK) this.stage = new ForestStage(this); else this.drawBackground();
+    this.stageTxt?.setText('STAGE: ' + (lab ? lab.name : 'FOREST') + '  ▸');
+  }
+  nextStage() { const ids = ['forest', ...Object.keys(window.STORY_STAGES || {})]; this.setStage(ids[(ids.indexOf(this.stageId) + 1) % ids.length]); }
+
   drawBackground() {
     const g = this.add.graphics().setDepth(0);
     g.fillGradientStyle(0x1d3247, 0x1d3247, 0x7d9bb3, 0x7d9bb3, 1).fillRect(0, 0, W, CONFIG.groundY);
@@ -505,7 +519,7 @@ class Fight extends Phaser.Scene {
   // ---------------- menu ----------------
   buildMenu() {
     this.menu = this.add.container(0, 0).setDepth(60);
-    const bg = this.add.graphics(); bg.fillStyle(0x0b1118, 0.82).fillRect(0, 0, W, H); this.menu.add(bg);
+    const bg = this.add.graphics(); bg.fillStyle(0x0b1118, 0.5).fillRect(0, 0, W, H); this.menu.add(bg);
     const T = (y, s, size, color = '#ffffff') => this.add.text(640, y, s, { fontFamily: 'system-ui,sans-serif', fontSize: size, fontStyle: '800', color }).setOrigin(0.5);
     this.menu.add(T(150, 'WUKONG  vs  HANUMAN', '64px'));
     this.menu.add(T(215, 'Greybox · Phase 1.5 art test (both fighters painted)', '22px', '#9fb7c9'));
@@ -516,7 +530,8 @@ class Fight extends Phaser.Scene {
     };
     btn(420, 360, 380, 110, 'PLAY AS WUKONG', CONFIG.chars.wukong.color, () => this.startMatch('wukong'));
     btn(860, 360, 380, 110, 'PLAY AS HANUMAN', CONFIG.chars.hanuman.color, () => this.startMatch('hanuman'));
-    this.diffTxt = btn(640, 500, 380, 70, '', 0x2b4560, () => {
+    this.stageTxt = btn(860, 500, 400, 70, 'STAGE: FOREST  ▸', 0x2b4560, () => this.nextStage()); this.stageTxt.setFontSize(20);
+    this.diffTxt = btn(420, 500, 380, 70, '', 0x2b4560, () => {
       const order = ['easy', 'medium', 'hard'];
       CONFIG.difficulty = order[(order.indexOf(CONFIG.difficulty) + 1) % 3];
       this.updateDiff(); saveState();
