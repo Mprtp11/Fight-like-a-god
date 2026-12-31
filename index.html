@@ -16,6 +16,8 @@
 <meta name="claude:search" content="A greybox prototype of a 2D mobile fighting game where the player fights an AI opponent. Two rectangle fighters, a staff-wielding monkey king and a mace-wielding monkey god, trade light and heavy attacks on a snowy mountain stage. Touch joystick and buttons for phones, keyboard for desktop, with hitbox debug view. Similar to Street Fighter or Mortal Kombat style versus fighters.">
 <style>
 html,body{margin:0;height:100%;background:#0b1118;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* The game fills this box. 100dvh is the height you can really see, with the browser's bars showing or not. */
+#game{position:fixed;top:0;left:0;width:100%;height:100%;height:100dvh;overflow:hidden}
 #rotate{display:none;position:fixed;inset:0;z-index:10;align-items:center;justify-content:center;text-align:center;padding:24px;background:#0b1118;color:#dce9f3;font:600 20px/1.4 system-ui,sans-serif}
 @media (orientation:portrait) and (max-width:900px){#rotate{display:flex}}
 #fsBtn{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:20;display:none;width:44px;height:44px;border:0;border-radius:10px;background:#141b2dcc;color:#e8b23a;font:700 22px/44px system-ui,sans-serif;cursor:pointer}
@@ -26,6 +28,7 @@ html,body{margin:0;height:100%;background:#0b1118;overflow:hidden;touch-action:n
 </style>
 </head>
 <body>
+<div id="game"></div>
 <div id="rotate">Turn your phone sideways to play</div>
 <button id="fsBtn" aria-label="Go full screen" title="Full screen">⛶</button>
 <div id="iosHint" role="note"><span>For full screen on iPhone: tap <b>Share</b> then <b>Add to Home Screen</b>, and open the game from your home screen.</span><button id="iosHintOk">OK</button></div>
@@ -932,7 +935,8 @@ function start(data) {
   saveState();
   new Phaser.Game({
     type: Phaser.AUTO, width: W, height: H, backgroundColor: '#0b1118',
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    // Keep the parent: without one, Phaser on iPhone sizes the game as if Safari's bars were hidden, and the bottom is cut off.
+    scale: { parent: 'game', mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     input: { activePointers: 5 },
     render: { antialias: true },
     scene: [Fight]
