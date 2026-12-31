@@ -249,7 +249,7 @@ window.STORY_STAGES = (() => {
   class Lamps extends Base {
     constructor(scene) {
       super(scene, 'st_lamps_', .55); const q = rng(37), WL = 446, MX = 640, has = k => scene.textures.exists(k);
-      this.painted = has('lamps_back') && has('lamps_floor'); this.sway = [];
+      this.painted = has('lamps_back') && has('lamps_floor'); this.sway = []; this.boats = has('lamps_boat') && has('lamps_flames');
       if (this.painted) {                                     // the painting (already bent), else the code-drawn stand-in
         const add = (k, x, y, d) => { const o = scene.add.image(x, y, k).setOrigin(0, 0).setDepth(d); this.all.push(o); return o; };
         this.slide.push([add('lamps_back', -13, -12, 0), -13]); add('lamps_floor', 0, 593, .4);
@@ -297,7 +297,7 @@ window.STORY_STAGES = (() => {
       this.lamps = Array.from({ length: N }, (_, i) => {
         const t = spots[i][1] ** 1.25;
         const L = { x0: 130 + spots[i][0] * 1010, y0: 462 + 108 * t, k: .30 + .55 * t, p: i * 1.7, order: (i * 7) % N, lit: 1, out: 999 };
-        L.refl = this.spr('refl', .165, .5, 0); L.bowl = this.spr('bowl', .166 + t * .01, .5, .4); L.fl = this.spr('flame0', .167 + t * .01, .5, 1); L.halo = this.spr('halo', .18); L.wisp = this.spr('wisp', .18, .5, 1); return L; });
+        L.refl = this.spr('refl', .165, .5, 0); L.bowl = this.spr('bowl', .166 + t * .01, .5, .4); L.fl = this.spr('flame0', .167 + t * .01, .5, 1); if (this.boats) { L.bowl.setTexture('lamps_boat').setOrigin(.525, .72); L.fl.setTexture('lamps_flames', 0).setOrigin(.5, .96); } L.halo = this.spr('halo', .1655); L.wisp = this.spr('wisp', .18, .5, 1); return L; });
       this.lamps.find(l => l.order === N - 1).last = true;
       this.tex('mist', 560, 80, c => { for (let i = 0; i < 16; i++) puff(c, 150 + q.r(0, 260), 40 + q.r(-10, 10), q.r(80, 150), q.r(14, 28), '178,204,210', .2); });
       this.mist = [0, 1, 2].map(i => Object.assign(this.spr('mist', .19), { x0: i * 610, y0: [440, 470, 520][i] }));
@@ -322,10 +322,11 @@ window.STORY_STAGES = (() => {
       this.lamps.forEach(L => {
         const lit = L.last || L.order >= dead; if (!lit && L.lit > .95) L.out = 0; L.lit += ((lit ? 1 : 0) - L.lit) * .06; L.out++;
         const x = L.x0 + Math.sin(f / 170 + L.p) * 14, y = L.y0 + Math.sin(f / 52 + L.p) * 2 * L.k, fl = .85 + .15 * Math.sin(f / 7 + L.p * 3) * Math.sin(f / 11 + L.p);
-        const b = this.at(L.bowl, x, y, L.k); L.bowl.setRotation(Math.sin(f / 60 + L.p) * .05);
-        L.refl.setPosition(L.bowl.x, L.bowl.y + 6 * L.k).setScale(L.k * b.k, L.k * b.k * (.8 + .1 * Math.sin(f / 14 + L.p))).setAlpha(L.lit * .75);
-        L.fl.setTexture(this.id + 'flame' + Math.floor(f / 6 + L.p) % 5).setPosition(L.bowl.x, L.bowl.y).setScale(L.k * b.k * .72 * Math.max(.01, L.lit)).setAlpha(L.lit);
-        L.halo.setPosition(L.bowl.x, L.bowl.y - 14 * L.k).setScale(L.k * 1.15 * fl * (L.last ? 1 + .5 * s : 1)).setAlpha(L.lit * .8);
+        const b = this.at(L.bowl, x, y, L.k * (this.boats ? .5 : 1)), up = this.boats ? 13 * L.k * b.k : 0; L.bowl.setRotation(Math.sin(f / 60 + L.p) * .05);
+        L.refl.setPosition(L.bowl.x, L.bowl.y + 6 * L.k).setScale(L.k * b.k, Math.min(L.k * b.k * (.8 + .1 * Math.sin(f / 14 + L.p)), Math.max(.05, (584 - L.bowl.y) / 90)))      /* stops at the water's edge */.setAlpha(L.lit * .75);
+        if (this.boats) L.fl.setFrame([0, 1, 0, 2][Math.floor(f / 9 + L.p) % 4]); else L.fl.setTexture(this.id + 'flame' + Math.floor(f / 6 + L.p) % 5);
+        L.fl.setPosition(L.bowl.x, L.bowl.y - up).setScale(L.k * b.k * (this.boats ? .42 : .72) * Math.max(.01, L.lit)).setAlpha(L.lit);
+        L.halo.setPosition(L.bowl.x, L.bowl.y - 14 * L.k - up * .8).setScale(L.k * 1.15 * fl * (L.last ? 1 + .5 * s : 1)).setAlpha(L.lit * .8);
         const w = L.out / 110; L.wisp.setPosition(L.bowl.x, L.bowl.y - w * 16).setScale(L.k * .8, L.k * (.4 + w * .7)).setAlpha(w < 1 ? Math.sin(w * Math.PI) * .75 : 0);
       });
       this.mist.forEach((o, i) => { this.at(o, (o.x0 + f * (.16 + i * .08)) % 1880 - 300, o.y0, 1); o.setAlpha(.8); });
@@ -333,5 +334,5 @@ window.STORY_STAGES = (() => {
       this.roots.forEach(o => { const b = bend(o.x0, -4); o.setPosition(b.x - this.lean * LEAN, b.y).setRotation(Math.sin(f / 85 + o.p) * .035); });
     }
   }
-  return { shore: { name: 'THE SHORE BEFORE LANKA', make: s => new Shore(s) }, mountain: { name: 'FIVE FINGER MOUNTAIN', make: s => new Mountain(s) }, lamps: { name: 'THE LAST LAMPS', images: { lamps_back: 'lamps-back.webp', lamps_floor: 'lamps-floor.webp' }, sheets: [{ key: 'lamps_roots_l', file: 'lamps-roots-l.webp', fw: 104, fh: 235 }, { key: 'lamps_roots_r', file: 'lamps-roots-r.webp', fw: 130, fh: 235 }], make: s => new Lamps(s) } };
+  return { shore: { name: 'THE SHORE BEFORE LANKA', make: s => new Shore(s) }, mountain: { name: 'FIVE FINGER MOUNTAIN', make: s => new Mountain(s) }, lamps: { name: 'THE LAST LAMPS', images: { lamps_back: 'lamps-back.webp', lamps_floor: 'lamps-floor.webp', lamps_boat: 'lamps-boat.webp' }, sheets: [{ key: 'lamps_flames', file: 'lamps-flames.webp', fw: 51, fh: 70 }, { key: 'lamps_roots_l', file: 'lamps-roots-l.webp', fw: 104, fh: 235 }, { key: 'lamps_roots_r', file: 'lamps-roots-r.webp', fw: 130, fh: 235 }], make: s => new Lamps(s) } };
 })();
