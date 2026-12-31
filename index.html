@@ -123,7 +123,7 @@ const CONFIG = {
     }
   },
   // Phase 1.5 art test: both fighters painted
-  artVersion: '2026-12-31f',   // bump when sprites change so phones don't show cached art
+  artVersion: '2026-12-31g',   // bump when sprites change so phones don't show cached art
   art: {
     wukong: {
       scale: 1,               // sheets are pre-scaled so the body matches the 168 px hurtbox
@@ -449,6 +449,7 @@ class ForestStage {
     });
   }
 }
+window.FLG = { ForestStage, CONFIG };   // for stages-lab.js
 
 // =====================================================================
 // Game scene
@@ -496,7 +497,7 @@ class Fight extends Phaser.Scene {
 
   tryFullscreen() { /* handled by the page-level full-screen script (first tap, until the player escapes) */ }
 
-  // experimental stages (stages-lab.js): FOREST > THE STOLEN SUN
+  // experimental stages (stages-lab.js): FOREST > FOREST + DEPTH
   setStage(id) {
     this.stage?.destroy(); this.stage = null; this.stageId = id;
     const lab = (window.STORY_STAGES || {})[id]; if (lab && !Object.keys(lab.images).every(k => this.textures.exists(k))) return this.stageTxt?.setText('STAGE FILES MISSING  ▸');
