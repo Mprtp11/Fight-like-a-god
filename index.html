@@ -20,7 +20,7 @@ html,body{margin:0;height:100%;background:#0b1118;overflow:hidden;touch-action:n
 #game{position:fixed;top:0;left:0;width:100%;height:100%;height:100dvh;overflow:hidden}
 #rotate{display:none;position:fixed;inset:0;z-index:10;align-items:center;justify-content:center;text-align:center;padding:24px;background:#0b1118;color:#dce9f3;font:600 20px/1.4 system-ui,sans-serif}
 @media (orientation:portrait) and (max-width:900px){#rotate{display:flex}}
-#fsBtn{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:20;display:none;width:44px;height:44px;border:0;border-radius:10px;background:#141b2dcc;color:#e8b23a;font:700 22px/44px system-ui,sans-serif;cursor:pointer}
+#fsBtn{position:fixed;top:17vh;left:max(10px,env(safe-area-inset-left));z-index:20;display:none;width:44px;height:44px;border:0;border-radius:10px;background:#141b2dcc;color:#e8b23a;font:700 22px/44px system-ui,sans-serif;cursor:pointer}
 /* Start screen shown before the game: enters full screen where the browser allows it, explains it on iPhone */
 .gate{position:fixed;inset:0;z-index:30;display:none;box-sizing:border-box;overflow:auto;padding:max(12px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:#0b1118f2;color:#dce9f3;font:600 16px/1.35 system-ui,sans-serif;text-align:center}
 .gate.show{display:flex}
@@ -42,6 +42,7 @@ html,body{margin:0;height:100%;background:#0b1118;overflow:hidden;touch-action:n
 html.ios,html.ios body{height:auto;overflow:visible;touch-action:pan-y}
 html.ios body{min-height:calc(100vh + 300px);min-height:calc(100lvh + 300px)}
 #game{touch-action:none}
+#safe{position:fixed;visibility:hidden;pointer-events:none;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 #lvh{position:fixed;top:0;left:0;width:0;height:100vh;height:100lvh;visibility:hidden;pointer-events:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -51,6 +52,7 @@ html.ios body{min-height:calc(100vh + 300px);min-height:calc(100lvh + 300px)}
 <div id="rotate">Turn your phone sideways to play</div>
 <button id="fsBtn" aria-label="Go full screen" title="Full screen">⛶</button>
 <div id="lvh"></div>
+<div id="safe"></div>
 <div id="tapGate" class="gate"><div><h1>WUKONG vs HANUMAN</h1><p>Plays in full screen</p><button>TAP TO PLAY</button></div></div>
 <div id="iosGate" class="gate"><div><h1>Play in full screen</h1>
 <p id="iosWhy">iPhone only gives a game the whole screen from a home screen icon. You set it up once:</p>
@@ -179,7 +181,7 @@ const CONFIG = {
     }
   },
   // Phase 1.5 art test: both fighters painted
-  artVersion: '2026-12-31j',   // bump when sprites change so phones don't show cached art
+  artVersion: '2026-12-31k',   // bump when sprites change so phones don't show cached art
   // size: scale of each drawing, so his body stays the same size as in idle (the paintings came out up to 25% too big or small).
   // foot: the spot that stays put when a drawing is scaled, in px in front of (+) or behind (-) the fighter's centre: the planted foot.
   art: {
@@ -233,15 +235,18 @@ const CONFIG = {
 // Forest stage (look only, no effect on balance). Positions are game px; speeds are px or frames at 60 fps.
 const FOREST = {
   files: { fs_back: 'forest-back.webp', fs_floor: 'forest-floor.webp', fs_water: 'forest-water.webp' },
-  sway: [{ key: 'fs_sway_l', file: 'forest-sway-l.webp', x: 0, fw: 274, fh: 270 }, { key: 'fs_sway_r', file: 'forest-sway-r.webp', x: 1027, fw: 278, fh: 294 }],
+  sway: [{ key: 'fs_sway_l', file: 'forest-sway-l.webp', x: 0, fw: 478, fh: 270 }, { key: 'fs_sway_r', file: 'forest-sway-r.webp', x: 1231, fw: 483, fh: 294 }],
   swayFrames: 24, swayHold: 10,     // branches: 24 drawings, 4 seconds a loop
-  back: { x: -13, y: -12 }, floorY: 593, lean: 9,   // lean: how far the view slides as the fighters move (the floor never moves)
+  back: { x: -217, y: -12 }, floorY: 593, lean: 9,   // lean: how far the view slides as the fighters move (the floor never moves)
   fall: { x: 326.6, y: 209, h: 194, speed: 1.3, tilt: 0.141 }, waterAlpha: [0.6, 0.3],
   tint: 0xd9ece8, leafColours: ['#e08a5a', '#c9774f', '#6f8f63'],   // sunset: moving fog and cloud wisps, drifting leaves
   gust: { every: 560, len: 210 },   // a wind gust every few seconds: branches, leaves, fog and water all speed up together
-  cloudSpeed: 0.09, fogSpeed: 0.14, leaves: 14,
+  cloudSpeed: 0.09, fogSpeed: 0.14, leaves: 18,
 };
 const W = 1280, H = 720, STEP = 1000 / 60;
+// The fight always happens in x 0..1280. Wider phones see more stage at both sides, up to MAX_W (21:9); ranges, walls and sizes never change.
+const MAX_W = 1680, SIDE = (MAX_W - W) / 2;
+const VIEW = { off: 0, l: 40, r: W - 40 };   // off: extra px seen on each side. l, r: outermost x for health bars and buttons, clear of the notch
 const blankInput = () => ({ dirX: 0, jump: false, dash: false, light: false, heavy: false, block: false });
 
 // =====================================================================
@@ -380,6 +385,7 @@ class Controls {
       { id: 'special', x: 1052, y: 490, r: 42, label: 'SPECIAL', on: false },
       { id: 'super',   x: 1190, y: 420, r: 42, label: 'SUPER',   on: false }
     ];
+    this.btns.forEach(b => { b.homeX = b.x; });
     this.btns.forEach(b => b.txt = scene.add.text(b.x, b.y, b.label, { fontFamily: 'system-ui,sans-serif', fontSize: b.r > 50 ? '26px' : '19px', fontStyle: '700', color: '#ffffff' }).setOrigin(0.5).setDepth(41));
     this.prev = {}; this.prevUp = false; this.lastDir = 0; this.lastTapDir = 0; this.lastTapF = -99;
     this.k = scene.input.keyboard.addKeys('W,A,S,D,J,K,L,UP,LEFT,RIGHT,SPACE,SHIFT');
@@ -387,7 +393,7 @@ class Controls {
   }
   read(frame) {
     const inp = blankInput(), held = {};
-    const ptrs = this.s.input.manager.pointers.filter(p => p.isDown);
+    const off = VIEW.off, ptrs = this.s.input.manager.pointers.filter(p => p.isDown).map(p => ({ id: p.id, x: p.x - off, y: p.y, downX: p.downX - off, downY: p.downY }));
     if (this.joyId !== null && !ptrs.some(p => p.id === this.joyId)) this.joyId = null;
     for (const p of ptrs) {
       if (p.id === this.joyId) { this.knob.x = p.x; this.knob.y = p.y; continue; }
@@ -418,6 +424,11 @@ class Controls {
     this.lastDir = dir; this.prevUp = up; this.prev = held; this.held = held;
     return inp;
   }
+  // buttons and stick sit as far out as the notch allows, under the thumbs and off the fighters
+  layout() {
+    this.btns.forEach(b => { b.x = b.homeX + VIEW.r - (W - 40); b.txt.x = b.x; });
+    this.restX = 190 + VIEW.l - 40;
+  }
   draw() {
     const g = this.g; g.clear();
     this.btns.forEach(b => b.txt.setVisible(this.visible));
@@ -429,8 +440,8 @@ class Controls {
       const d = Math.min(70, Math.hypot(this.knob.x - this.base.x, this.knob.y - this.base.y));
       g.fillStyle(0xffffff, 0.45).fillCircle(this.base.x + Math.cos(a) * d, this.base.y + Math.sin(a) * d, 40);
     } else {
-      g.lineStyle(3, 0xffffff, 0.18).strokeCircle(190, 610, 90);
-      g.fillStyle(0xffffff, 0.12).fillCircle(190, 610, 40);
+      g.lineStyle(3, 0xffffff, 0.18).strokeCircle(this.restX, 610, 90);
+      g.fillStyle(0xffffff, 0.12).fillCircle(this.restX, 610, 40);
     }
     for (const b of this.btns) {
       const on = this.held && this.held[b.id];
@@ -456,7 +467,7 @@ class ForestStage {
     this.clouds = [0, 1].map(i => im('fs_cloud', 0, [74, 112][i], 0.2).setScale([0.8, 0.6][i]));
     this.fog = [0, 1, 2].map(i => im('fs_fog', 0, [462, 500, 540][i], 0.2));
     [...this.mist, ...this.clouds, ...this.fog].forEach(o => o.setTint(F.tint));
-    im('fs_floor', 0, F.floorY, 0.4, 0, 0);
+    im('fs_floor', -SIDE, F.floorY, 0.4, 0, 0);
     this.leaves = Array.from({ length: F.leaves }, (_, i) => Object.assign(im('fs_leaf' + i % 3, 0, 0, i % 4 ? 0.3 : 0.5), { i }));
     this.tick = 0; this.wind = 0; this.extra = 0; this.move(640);
   }
@@ -502,7 +513,7 @@ class ForestStage {
     this.fog.forEach((o, i) => drift(o, (f * F.fogSpeed * (1 + i * 0.3) / 420 + i * 0.37) % 1, 430, 850, 0.9));
     this.leaves.forEach(o => {
       const i = o.i, t = (f + i * 211) % 900, y = 60 + t * (0.55 + (i * 37 % 10) / 18), air = y < 606;
-      o.setPosition((i * 397 + t * 0.45 + Math.sin(t / 34 + i * 2.4) * 24) % 1300, Math.min(y, 606)).setRotation(air ? Math.sin(t / 22 + i * 2.4) * 1.1 : 0.1)
+      o.setPosition((i * 397 + t * 0.45 + Math.sin(t / 34 + i * 2.4) * 24) % (MAX_W + 20) - SIDE - 10, Math.min(y, 606)).setRotation(air ? Math.sin(t / 22 + i * 2.4) * 1.1 : 0.1)
         .setAlpha(Math.min(1, t / 40, (900 - t) / 80) * 0.85).setScale(1, air ? 0.5 + 0.5 * Math.abs(Math.cos(t / 18 + i * 2.4)) : 0.6);
     });
   }
@@ -547,6 +558,7 @@ class Fight extends Phaser.Scene {
     this.stateR = T(0, 0, '', '20px', { fontStyle: '600', color: '#ffffff', backgroundColor: '#00000088', padding: { x: 4, y: 2 } }).setOrigin(0.5, 1);
     this.controls = new Controls(this);
     this.buildMenu();
+    this.fitView(true);
     this.input.on('pointerdown', () => this.tryFullscreen());
   }
 
@@ -554,20 +566,37 @@ class Fight extends Phaser.Scene {
 
   drawBackground() {
     const g = this.add.graphics().setDepth(0);
-    g.fillGradientStyle(0x1d3247, 0x1d3247, 0x7d9bb3, 0x7d9bb3, 1).fillRect(0, 0, W, CONFIG.groundY);
+    g.fillGradientStyle(0x1d3247, 0x1d3247, 0x7d9bb3, 0x7d9bb3, 1).fillRect(-SIDE, 0, MAX_W, CONFIG.groundY);
     g.fillStyle(0x9fb7c9, 1).fillTriangle(-80, CONFIG.groundY, 260, 250, 600, CONFIG.groundY);
     g.fillStyle(0xb9ccd9, 1).fillTriangle(380, CONFIG.groundY, 780, 190, 1180, CONFIG.groundY);
     g.fillStyle(0x93abbd, 1).fillTriangle(900, CONFIG.groundY, 1200, 300, 1400, CONFIG.groundY);
     g.fillStyle(0xf2f7fa, 1).fillTriangle(700, 255, 780, 190, 850, 250);
-    g.fillStyle(0xdbe7ef, 1).fillRect(0, CONFIG.groundY, W, H - CONFIG.groundY);
-    g.fillStyle(0xc4d4df, 1).fillRect(0, CONFIG.groundY, W, 6);
-    g.fillStyle(0x56708a, 0.5).fillRect(0, 0, CONFIG.stageLeft, H).fillRect(CONFIG.stageRight, 0, W - CONFIG.stageRight, H);
+    g.fillStyle(0xdbe7ef, 1).fillRect(-SIDE, CONFIG.groundY, MAX_W, H - CONFIG.groundY);
+    g.fillStyle(0xc4d4df, 1).fillRect(-SIDE, CONFIG.groundY, MAX_W, 6);
+    g.fillStyle(0x56708a, 0.5).fillRect(-SIDE, 0, SIDE + CONFIG.stageLeft, H).fillRect(CONFIG.stageRight, 0, SIDE + W - CONFIG.stageRight, H);
+  }
+
+  // Match the game's width to the phone's shape, and find how far out the HUD can go. Cheap enough to run every frame.
+  fitView(force) {
+    const p = this.scale.parentSize, aspect = p.width / p.height || W / H;
+    const gw = Math.round(Phaser.Math.Clamp(H * aspect, W, MAX_W) / 2) * 2;
+    const cs = this.safeCss ||= getComputedStyle(document.getElementById('safe'));
+    const key = [gw, p.width, p.height, cs.paddingLeft, cs.paddingRight].join();
+    if (key === this.viewKey && !force) return;
+    this.viewKey = key;
+    if (gw !== this.scale.gameSize.width) this.scale.setGameSize(gw, H);
+    const px = Math.max(gw / p.width, H / p.height), bar = (p.width - gw / px) / 2;     // game px per screen px, and any empty side margin
+    const inset = v => Math.max(40, ((parseFloat(v) || 0) - bar) * px + 14);
+    VIEW.off = (gw - W) / 2; VIEW.l = inset(cs.paddingLeft) - VIEW.off; VIEW.r = W + VIEW.off - inset(cs.paddingRight);
+    this.cameras.main.setScroll(-VIEW.off, 0);
+    this.nameL.x = VIEW.l; this.nameR.x = VIEW.r; this.comboL.x = VIEW.l + 30; this.comboR.x = VIEW.r - 30;
+    this.controls.layout();
   }
 
   // ---------------- menu ----------------
   buildMenu() {
     this.menu = this.add.container(0, 0).setDepth(60);
-    const bg = this.add.graphics(); bg.fillStyle(0x0b1118, 0.82).fillRect(0, 0, W, H); this.menu.add(bg);
+    const bg = this.add.graphics(); bg.fillStyle(0x0b1118, 0.82).fillRect(-SIDE, 0, MAX_W, H); this.menu.add(bg);
     const T = (y, s, size, color = '#ffffff') => this.add.text(640, y, s, { fontFamily: 'system-ui,sans-serif', fontSize: size, fontStyle: '800', color }).setOrigin(0.5);
     this.menu.add(T(150, 'WUKONG  vs  HANUMAN', '64px'));
     this.menu.add(T(215, 'Greybox · Phase 1.5 art test (both fighters painted)', '22px', '#9fb7c9'));
@@ -612,6 +641,7 @@ class Fight extends Phaser.Scene {
 
   // ---------------- main loop ----------------
   update(time, delta) {
+    this.fitView();
     this.acc += Math.min(delta, 100);
     while (this.acc >= STEP) { this.step(); this.stage?.step(this.p1 ? (this.p1.x + this.p2.x) / 2 : 640); this.acc -= STEP; }
     this.render();
@@ -781,7 +811,7 @@ class Fight extends Phaser.Scene {
     const won = this.wins[0] > this.wins[1];
     this.banner.setText('');
     this.result = this.add.container(0, 0).setDepth(60);
-    const bg = this.add.graphics(); bg.fillStyle(0x0b1118, 0.8).fillRect(0, 0, W, H);
+    const bg = this.add.graphics(); bg.fillStyle(0x0b1118, 0.8).fillRect(-SIDE, 0, MAX_W, H);
     const t = this.add.text(640, 250, won ? 'YOU WIN' : 'YOU LOSE', { fontFamily: 'system-ui,sans-serif', fontSize: '88px', fontStyle: '800', color: won ? '#ffd84a' : '#ffffff' }).setOrigin(0.5);
     const s = this.add.text(640, 330, this.wins[0] + ' – ' + this.wins[1] + '  vs ' + CONFIG.difficulty.toUpperCase() + ' AI', { fontFamily: 'system-ui,sans-serif', fontSize: '26px', fontStyle: '700', color: '#cfe3f2' }).setOrigin(0.5);
     this.result.add([bg, t, s]);
@@ -963,14 +993,14 @@ class Fight extends Phaser.Scene {
   }
 
   drawHud() {
-    const hd = this.hud, bw = 520, bh = 34, y = 24;
-    const bar = (f, x, flip) => { /* 34px tall for phones */
+    const hd = this.hud, bh = 34, y = 24;
+    const bar = (f, x, bw, flip) => { /* 34px tall for phones */
       const pct = f.hp / f.c.hp, trail = f.hpTrail / f.c.hp;
       hd.fillStyle(0x000000, 0.55).fillRect(x - 3, y - 3, bw + 6, bh + 6);
       hd.fillStyle(0xb3261e, 1).fillRect(flip ? x + bw * (1 - trail) : x, y, bw * trail, bh);
       hd.fillStyle(pct > 0.3 ? 0xf2c94c : 0xff7a59, 1).fillRect(flip ? x + bw * (1 - pct) : x, y, bw * pct, bh);
     };
-    bar(this.p1, 40, false); bar(this.p2, 1240 - bw, true);
+    bar(this.p1, VIEW.l, 560 - VIEW.l, false); bar(this.p2, 720, VIEW.r - 720, true);
     for (let i = 0; i < CONFIG.roundsToWin; i++) {
       hd.fillStyle(i < this.wins[0] ? 0xffd84a : 0x000000, i < this.wins[0] ? 1 : 0.4).fillCircle(530 - i * 30, 120, 11);
       hd.fillStyle(i < this.wins[1] ? 0xffd84a : 0x000000, i < this.wins[1] ? 1 : 0.4).fillCircle(750 + i * 30, 120, 11);
