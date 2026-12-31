@@ -123,7 +123,7 @@ const CONFIG = {
     }
   },
   // Phase 1.5 art test: both fighters painted
-  artVersion: '2026-12-31c',   // bump when sprites change so phones don't show cached art
+  artVersion: '2026-12-31d',   // bump when sprites change so phones don't show cached art
   art: {
     wukong: {
       scale: 1,               // sheets are pre-scaled so the body matches the 168 px hurtbox
@@ -459,6 +459,7 @@ class Fight extends Phaser.Scene {
     const v = '?v=' + CONFIG.artVersion, sheet = (key, file, o) => this.load.spritesheet(key, file + v, { frameWidth: o.fw, frameHeight: o.fh });
     Object.entries(FOREST.files).forEach(([k, f]) => this.load.image(k, f + v));
     FOREST.sway.forEach(o => sheet(o.key, o.file, o));
+    Object.values(window.STORY_STAGES || {}).forEach(o => { Object.entries(o.images || {}).forEach(([k, f]) => this.load.image(k, f + v)); (o.sheets || []).forEach(q => sheet(q.key, q.file, q)); });
     const queued = new Set();      // two moves may share one sheet
     Object.values(CONFIG.art).forEach(a => {
       a.idle.keys.forEach((k, i) => sheet(k, a.idle.file[i], a.idle));

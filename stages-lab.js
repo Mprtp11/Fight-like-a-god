@@ -248,7 +248,13 @@ window.STORY_STAGES = (() => {
   // =====================================================================
   class Lamps extends Base {
     constructor(scene) {
-      super(scene, 'st_lamps_', .55); const q = rng(37), WL = 446, MX = 640;
+      super(scene, 'st_lamps_', .55); const q = rng(37), WL = 446, MX = 640, has = k => scene.textures.exists(k);
+      this.painted = has('lamps_back') && has('lamps_floor'); this.sway = [];
+      if (this.painted) {                                     // the painting (already bent), else the code-drawn stand-in
+        const add = (k, x, y, d) => { const o = scene.add.image(x, y, k).setOrigin(0, 0).setDepth(d); this.all.push(o); return o; };
+        this.slide.push([add('lamps_back', -13, -12, 0), -13]); add('lamps_floor', 0, 593, .4);
+        for (const [k, x] of [['lamps_roots_l', 96], ['lamps_roots_r', 1085]]) if (has(k)) { const o = add(k, x - 13, -12, .01); this.slide.push([o, x - 13]); this.sway.push(o); }
+      } else {
       this.layer('sky', 0, c => {
         c.fillStyle = vg(c, 0, WL, '#1d3444', '#33566a', '#7d9fac'); c.fillRect(-P, 0, W + 2 * P, H); puff(c, MX, 236, 520, 300, '176,205,212', .5);
         for (let i = 0; i < 60; i++) puff(c, q.r(-60, 1340), q.r(20, 330), q.r(110, 300), q.r(7, 20), q.R() > .55 ? '150,182,192' : '24,46,60', .2);
@@ -278,21 +284,24 @@ window.STORY_STAGES = (() => {
         [[286, 100, 150], [446, 66, 130], [836, 24, 140], [925, 78, 105], [1043, 78, 100]].forEach(([x, w, h]) => { c.fillStyle = vg(c, WL, WL + h, 'rgba(52,80,94,.5)', 'rgba(52,80,94,0)'); c.fillRect(x - w / 2, WL, w, h); });
         for (let i = 0; i < 260; i++) { const t = q.R() ** 1.5, y = WL + 3 + t * 150, w = 10 + t * 80; c.strokeStyle = q.R() > .5 ? 'rgba(196,218,220,.26)' : 'rgba(40,66,80,.28)'; c.lineWidth = 1 + t * 1.6; const x = q.r(-20, 1300); c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.stroke(); } wash(c, q, 70, '176,204,210', '40,66,80', .12); c.restore();
       });
+      }
       this.tex('glit', 80, 6, c => { puff(c, 40, 3, 40, 3, '232,242,240', 1); });
       this.glit = Array.from({ length: 34 }, (_, i) => Object.assign(this.spr('glit', .16), { t: i / 34, p: i * 2.4 }));
-      this.tex('halo', 128, 128, c => { puff(c, 64, 64, 64, 64, '244,190,120', .42); puff(c, 64, 64, 24, 24, '255,224,170', .5); });
+      this.tex('halo', 128, 128, c => { puff(c, 64, 64, 64, 64, '242,172,92', .5); puff(c, 64, 64, 24, 24, '255,214,146', .75); });
       this.tex('refl', 24, 90, c => { puff(c, 12, 30, 10, 60, '246,204,142', .7); });
       this.tex('bowl', 60, 34, c => { c.fillStyle = '#2f4652'; c.beginPath(); c.moveTo(6, 12); c.quadraticCurveTo(30, 40, 54, 12); c.quadraticCurveTo(30, 20, 6, 12); c.fill(); c.fillStyle = '#5d7884'; c.beginPath(); c.ellipse(30, 13, 24, 5, 0, 0, 7); c.fill(); });
       for (let k = 0; k < 5; k++) this.tex('flame' + k, 24, 44, c => { const d = [-2, 1, 3, 0, -3][k], h = [0, 4, 1, 5, 2][k]; c.fillStyle = '#efb768'; c.beginPath(); c.moveTo(12 + d, 2 + h); c.quadraticCurveTo(22, 24, 12, 42); c.quadraticCurveTo(2, 24, 12 + d, 2 + h); c.fill(); c.fillStyle = '#fff3cf'; c.beginPath(); c.ellipse(12, 31, 4, 9, 0, 0, 7); c.fill(); });
       this.tex('wisp', 40, 90, c => { for (let i = 0; i < 9; i++) puff(c, 20 + Math.sin(i * .9) * 8, 84 - i * 9, 6 + i, 8, '206,222,224', .35); });
-      const N = 24; this.lamps = Array.from({ length: N }, (_, i) => {
-        const z = rng(500 + i * 31); z.R(); const t = ((i * .618 + .2) % 1) ** 1.25, d = .16 + (.17 * t);
-        const L = { x0: 90 + ((i * 397 + 60) % 1100), y0: 462 + 108 * t, k: .30 + .55 * t, p: i * 1.7, order: (i * 7) % N, lit: 1, out: 999 };
+      const N = 24, z = rng(4321), spots = [];     // scatter: each lamp takes the emptiest of 14 random spots
+      for (let i = 0; i < N; i++) { let best = null; for (let k = 0; k < 14; k++) { const p = [z.R(), z.R()], d = Math.min(9, ...spots.map(o => Math.hypot((o[0] - p[0]) * 2.6, o[1] - p[1]) + Math.min(.12, Math.abs(o[0] - p[0]) * 2))); if (!best || d > best[2]) best = [...p, d]; } spots.push(best); }
+      this.lamps = Array.from({ length: N }, (_, i) => {
+        const t = spots[i][1] ** 1.25;
+        const L = { x0: 130 + spots[i][0] * 1010, y0: 462 + 108 * t, k: .30 + .55 * t, p: i * 1.7, order: (i * 7) % N, lit: 1, out: 999 };
         L.refl = this.spr('refl', .165, .5, 0); L.bowl = this.spr('bowl', .166 + t * .01, .5, .4); L.fl = this.spr('flame0', .167 + t * .01, .5, 1); L.halo = this.spr('halo', .18); L.wisp = this.spr('wisp', .18, .5, 1); return L; });
       this.lamps.find(l => l.order === N - 1).last = true;
       this.tex('mist', 560, 80, c => { for (let i = 0; i < 16; i++) puff(c, 150 + q.r(0, 260), 40 + q.r(-10, 10), q.r(80, 150), q.r(14, 28), '178,204,210', .2); });
       this.mist = [0, 1, 2].map(i => Object.assign(this.spr('mist', .19), { x0: i * 610, y0: [440, 470, 520][i] }));
-      this.layer('edge', .3, c => {
+      if (!this.painted) this.layer('edge', .3, c => {
         const pillar = (x, w, top) => {
           c.fillStyle = '#233c49'; c.fillRect(x - w / 2, top, w, 610 - top); c.fillStyle = '#345360'; c.fillRect(x - w / 2 + (x < 640 ? w * .62 : 0), top, w * .38, 610 - top); c.fillStyle = 'rgba(128,162,172,.5)'; c.fillRect(x + (x < 640 ? w / 2 - 4 : -w / 2), top, 4, 610 - top);
           for (let y = top + 40; y < 600; y += 92) { c.fillStyle = '#1c323e'; c.fillRect(x - w * .58, y, w * 1.16, 16); c.fillStyle = 'rgba(128,162,172,.35)'; c.fillRect(x - w * .58, y, w * 1.16, 3); for (let k = 0; k < 5; k++) { c.fillStyle = '#1c323e'; c.beginPath(); c.ellipse(x - w * .4 + k * w * .2, y + 34, w * .07, 13, 0, 0, 7); c.fill(); } }
@@ -302,8 +311,8 @@ window.STORY_STAGES = (() => {
         strokes(c, q, 130, -20, 1300, 0, 600, 'rgba(12,28,36,.5)', 50, .3); wash(c, q, 60, '92,126,138', '12,28,36', .16);
       });
       this.tex('root', 60, 330, c => { const z = rng(8); for (let i = 0; i < 6; i++) { let x = 12 + i * 7; const len = z.r(130, 320); c.strokeStyle = i % 2 ? '#1f3641' : '#2e4a55'; c.lineWidth = z.r(2, 5); c.beginPath(); c.moveTo(x, 0); for (let y = 20; y < len; y += 22) { x += z.r(-4, 4); c.lineTo(x, y); } c.stroke(); } });
-      this.roots = [[96, 0], [140, 1.4], [6, 2.2], [1186, .6], [1146, 2.7], [1276, 1]].map(([x, p], i) => Object.assign(this.spr('root', .31, .5, 0), { x0: x, p, sx0: 1 }).setScale(i % 2 ? .8 : 1.05, [.8, .5, .95, .75, .5, .9][i]));
-      this.floor({ seed: 15, rows: [594, 603, 615, 629, 644], slab: 88, vary: .02, top: ['#5d7d8a', '#7393a0'], hi: 'rgba(146,176,184,.3)', lo: 'rgba(52,78,92,.35)', line: 'rgba(38,60,72,.75)', lip: '#86a4ae', joint: '#1f343f', courses: 2, brick: 88, bvary: 0, faces: ['#3f5b68', '#3a5562', '#45626f'], wl: '160,190,198', wd: '32,54,66',
+      this.roots = this.painted ? [] : [[96, 0], [140, 1.4], [6, 2.2], [1186, .6], [1146, 2.7], [1276, 1]].map(([x, p], i) => Object.assign(this.spr('root', .31, .5, 0), { x0: x, p, sx0: 1 }).setScale(i % 2 ? .8 : 1.05, [.8, .5, .95, .75, .5, .9][i]));
+      if (!this.painted) this.floor({ seed: 15, rows: [594, 603, 615, 629, 644], slab: 88, vary: .02, top: ['#5d7d8a', '#7393a0'], hi: 'rgba(146,176,184,.3)', lo: 'rgba(52,78,92,.35)', line: 'rgba(38,60,72,.75)', lip: '#86a4ae', joint: '#1f343f', courses: 2, brick: 88, bvary: 0, faces: ['#3f5b68', '#3a5562', '#45626f'], wl: '160,190,198', wd: '32,54,66',
         extra: c => { c.strokeStyle = 'rgba(142,172,180,.42)'; c.lineWidth = 2; for (let x = 24; x < 1280; x += 44) { c.beginPath(); c.moveTo(x, 681); c.quadraticCurveTo(x - 9, 670, x, 659); c.quadraticCurveTo(x + 9, 670, x, 681); c.moveTo(x, 681); c.quadraticCurveTo(x - 20, 680, x - 19, 666); c.moveTo(x, 681); c.quadraticCurveTo(x + 20, 680, x + 19, 666); c.stroke(); } } });   // lotus frieze
       this.step(640);
     }
@@ -320,8 +329,9 @@ window.STORY_STAGES = (() => {
         const w = L.out / 110; L.wisp.setPosition(L.bowl.x, L.bowl.y - w * 16).setScale(L.k * .8, L.k * (.4 + w * .7)).setAlpha(w < 1 ? Math.sin(w * Math.PI) * .75 : 0);
       });
       this.mist.forEach((o, i) => { this.at(o, (o.x0 + f * (.16 + i * .08)) % 1880 - 300, o.y0, 1); o.setAlpha(.8); });
+      this.sway.forEach((o, i) => o.setFrame((Math.floor(f / 11) + i * 9) % 24));
       this.roots.forEach(o => { const b = bend(o.x0, -4); o.setPosition(b.x - this.lean * LEAN, b.y).setRotation(Math.sin(f / 85 + o.p) * .035); });
     }
   }
-  return { shore: { name: 'THE SHORE BEFORE LANKA', make: s => new Shore(s) }, mountain: { name: 'FIVE FINGER MOUNTAIN', make: s => new Mountain(s) }, lamps: { name: 'THE LAST LAMPS', make: s => new Lamps(s) } };
+  return { shore: { name: 'THE SHORE BEFORE LANKA', make: s => new Shore(s) }, mountain: { name: 'FIVE FINGER MOUNTAIN', make: s => new Mountain(s) }, lamps: { name: 'THE LAST LAMPS', images: { lamps_back: 'lamps-back.webp', lamps_floor: 'lamps-floor.webp' }, sheets: [{ key: 'lamps_roots_l', file: 'lamps-roots-l.webp', fw: 104, fh: 235 }, { key: 'lamps_roots_r', file: 'lamps-roots-r.webp', fw: 130, fh: 235 }], make: s => new Lamps(s) } };
 })();
