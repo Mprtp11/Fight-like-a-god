@@ -2,6 +2,19 @@
 
 Findings from real play sessions, kept separate from design intent (`balance-spec.md`). Dated, short, point-form. Every balance change gets a line here.
 
+## 2026-12-31 — Hanuman's new light combo goes in (build note, not a playtest)
+
+- Thrust > backhand gada swing > tall front kick > golf Heavy. The backhand replaces the palm strike (Light 2), the kick replaces the leaping stomp (Light 3). Both approved by the designer at prototype standard
+- These are new moves, so their numbers are not bound by the ±10% rule: backhand 8/3/12, 32 damage, range 310 (was 6/3/10, 32, 120). Kick 8/3/12, 36 damage, range 200 (was 12/3/14, 36, 200). Hit heights and reach come from the drawings
+- Light 1 and the Heavy are unchanged
+- First version was far too strong: all four hits were guaranteed from anywhere Light 1 reached (177 damage), and he won 96% of hard AI rounds. Fixed on the new moves only: the kick is −6 on hit (planned +4), the backhand no longer steps in, and the kick steps in 5 px per frame (planned 10)
+- Measured now (distance between centres): L-L-L is a true combo from 90 to 210 px, 100 damage, 11%. From 240 px the kick whiffs. L-L-H is true from 90 to 150 px, 149 damage, 16%. In L-L-L-H the Heavy can be blocked, so it is a mix-up; 177 damage, 19%, if it lands
+- AI vs AI, 300 matches per setting: Hanuman wins 53 / 61 / 62% of rounds (easy / medium / hard). Was 15 / 22 / 39%. Target on hard is 45–55%, so he is now a little too strong
+
+Open:
+- If he still feels too strong on the phone, the next lever is the kick's step-in: without it the hard result was 56% in 200 matches, but the kick then whiffs from 180 px
+- Not played on a phone yet
+
 ## 2026-12-30 — Hanuman's new Heavy goes in (build note, not a playtest)
 
 - The golf swing (approved by the designer) replaces the stomp stand-in. Speed, damage, range, push and armour unchanged

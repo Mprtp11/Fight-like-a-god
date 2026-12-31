@@ -76,8 +76,8 @@ Columns: Startup / Active / Recovery (frames), Damage, Range (px), On block (fra
 | Move | S/A/R | Dmg | Range | On block | Notes |
 |---|---|---|---|---|---|
 | Light 1 (gada thrust) | 6/3/10 | 32 | 290 | −2 | Slightly slower, harder hitting. Reach matches the painted gada |
-| Light 2 (palm strike) | 6/3/10 | 32 | 120 | −2 | Close-in follow-up |
-| Light 3 (leaping stomp) | 12/3/14 | 36 | 200 | −3 | Combo ender into heavy. No armour. Low shockwave (0–35% of his height), so it can be jumped |
+| Light 2 (backhand gada swing) | 8/3/12 | 32 | 310 | −3 | Reach matches the painted gada |
+| Light 3 (tall front kick) | 8/3/12 | 36 | 200 | −3 | Steps in up to 40 px. −6 on hit, so a Heavy after it can be blocked (a mix-up, not a free hit). Carries him 62 px forward when it ends |
 | Heavy (golf swing) | 16/5/20 | 85 | 200 | −8 | Armour frames 4–16 (absorbs 1 hit). Hits low: 5–49% of his height, as drawn |
 | Down Heavy (launcher) | 17/4/22 | 75 | 160 | −12 | Armoured |
 | Ground throw | 5/3/20 | 100 | 90 | — | Wukong's throw: 80 |
@@ -98,7 +98,9 @@ Using the scaling rule (hit 4 = 90%, hit 5 = 80%, and so on):
 | Wukong L-L-launcher-plunge-Extend | 241 | ~221 | 20% |
 | + wall bounce (×0.8) | — | ~270 | 25% ✔ at cap |
 | + super at end (70% floor) | — | ~403 | 37% ✔ under 40% |
-| Hanuman L-L-L-H (armoured) | 185 | 177 | 19% of 950 |
+| Hanuman L-L-H | 149 | 149 | 16% of 950 (true combo only up close, to about 150 px) |
+| Hanuman L-L-L | 100 | 100 | 11% (true combo to about 210 px) |
+| Hanuman L-L-L-H | 185 | 177 | 19%, only if the opponent doesn't block the Heavy |
 | Hanuman L-launcher-air grab-wall-H | 282 | ~265 | 28% ✖ over 25% cap |
 | + super | — | ~447 | 47% ✖ over 40% cap |
 

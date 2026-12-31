@@ -114,14 +114,15 @@ const CONFIG = {
       moves: {
         // hy is a share of his height: values keep the attacks at the same real height as before he grew
         light:  { startup: 6,  active: 3, recovery: 10, dmg: 32, range: 290, onBlock: -2, onHit: 4, push: 6,  hy: [0.36, 0.50] },  // gada-head thrust
-        light2: { startup: 6,  active: 3, recovery: 10, dmg: 32, range: 120, onBlock: -2, onHit: 4, push: 6,  hy: [0.36, 0.50] },  // palm strike: own art, same numbers as light
-        light3: { startup: 12, active: 3, recovery: 14, dmg: 36, range: 200, onBlock: -3, onHit: 4, push: 8,  hy: [0.00, 0.35] },  // leaping stomp, moved here from Heavy: faster, weaker, no armour; low, so it can be jumped
+        // step: he moves v px per frame during startup and stops gap px from the opponent's centre. carry: he ends the move this far forward (the kicking foot lands in front).
+        light2: { startup: 8,  active: 3, recovery: 12, dmg: 32, range: 310, onBlock: -3, onHit: 4, push: 8,  hy: [0.30, 0.55] },  // backhand gada swing, reach measured from the drawing
+        light3: { startup: 8,  active: 3, recovery: 12, dmg: 36, range: 200, onBlock: -3, onHit: -6, push: 12, hy: [0.32, 0.55], step: { v: 5, gap: 195 }, carry: 62 },  // tall front kick to the chest. onHit -6: the Heavy after it can be blocked, so the full string isn't free
         heavy:  { startup: 16, active: 5, recovery: 20, dmg: 85, range: 200, onBlock: -8, onHit: 3, push: 18, hy: [0.05, 0.49], armour: [4, 16] }  // golf swing: low, heights measured from the drawing
       }
     }
   },
   // Phase 1.5 art test: both fighters painted
-  artVersion: '2026-12-30d',   // bump when sprites change so phones don't show cached art
+  artVersion: '2026-12-31a',   // bump when sprites change so phones don't show cached art
   art: {
     wukong: {
       scale: 1,               // sheets are pre-scaled so the body matches the 168 px hurtbox
@@ -153,8 +154,8 @@ const CONFIG = {
       jump:   { key: 'hn_jump', file: 'hanuman-jump.webp', fw: 290, fh: 300, ox: 0.631, oy: 0.98,   // 0 crouch, 1 take-off, 2 tuck, 3 falling, 4 landing, 5 settle
                 crouch: 2, riseTo: -14, tuckTo: 4, settle: [7, 13] },  // crouch is pinned to the ground for 2 frames; settle plays over idle (look only, any input cuts it)
       light:  { key: 'hn_light1', file: 'hanuman-light1.webp', fw: 488, fh: 320, ox: 0.375, oy: 0.9844, holds: [2, 1, 2, 1, 2, 1, 2, 2, 2, 1, 2, 1] },  // gada-head thrust, 6 drawings: 6 / 3 / 10
-      light2: { key: 'hn_light2', file: 'hanuman-light2.webp', fw: 342, fh: 296, ox: 0.5351, oy: 0.9865, holds: [2, 1, 2, 1, 2, 1, 2, 2, 2, 1, 2, 1] },  // palm strike, 6 drawings: 6 / 3 / 10
-      light3: { key: 'hn_heavy', file: 'hanuman-heavy.webp', fw: 370, fh: 372, ox: 0.5135, oy: 0.9812, holds: [3, 2, 4, 3, 3, 7, 7], stompFx: 14 },  // leaping stomp: 12 / 3 / 14; stompFx = frames the placeholder shockwave lasts
+      light2: { key: 'hn_backhand', file: 'hanuman-backhand.webp', fw: 518, fh: 331, ox: 0.3225, oy: 0.9927, holds: [5, 3, 3, 3, 4, 3, 2] },  // backhand gada swing, 5 drawings + golf finish + idle: 8 / 3 / 12
+      light3: { key: 'hn_kick', file: 'hanuman-kick.webp', fw: 402, fh: 332, ox: 0.4801, oy: 0.9897, holds: [3, 5, 3, 4, 4, 4] },  // tall front kick: starts on the backhand's last drawing, 3 new drawings, golf finish, idle: 8 / 3 / 12
       heavy:  { key: 'hn_golf', file: 'hanuman-golf.webp', fw: 506, fh: 336, ox: 0.5455, oy: 0.9851, holds: [4, 3, 3, 3, 3, 2, 3, 5, 8, 7] },  // golf swing with the gada, 7 drawings + idle: 16 / 5 / 20
       react:  { key: 'hn_react', file: 'hanuman-reactions.webp', fw: 364, fh: 298, ox: 0.5549, oy: 0.9799, dip: 0,
                 hitStop: 5, hit: 12, guard: 17, blockStop: 2, block: 11 },   // cell counts, in order: hit freeze, hit stun, guard (its index), block freeze, block stun
@@ -530,13 +531,15 @@ class Fight extends Phaser.Scene {
         break;
       case 'attack': {
         const m = f.move; f.mf++;
+        const advance = () => { if (m.carry) f.x += f.facing * m.carry; };
+        if (m.step && f.mf <= m.startup && Math.abs(foe.x - f.x) > m.step.gap) f.x += f.facing * Math.min(m.step.v, Math.abs(foe.x - f.x) - m.step.gap);
         // chain cancel after the hit lands (on hit or block)
         if (f.hasHit && f.mf > m.startup) {
           const isLight = f.moveName === 'light' || f.moveName === 'light2' || f.moveName === 'light3';
-          if (isLight && buffered('light') && f.lightsUsed < c.maxLights) { consume('light'); f.chain++; f.startMove('light'); break; }
-          if (isLight && buffered('heavy')) { consume('heavy'); f.chain++; f.startMove('heavy'); break; }
+          if (isLight && buffered('light') && f.lightsUsed < c.maxLights) { consume('light'); f.chain++; advance(); f.startMove('light'); break; }
+          if (isLight && buffered('heavy')) { consume('heavy'); f.chain++; advance(); f.startMove('heavy'); break; }
         }
-        if (f.mf >= m.startup + m.active + m.recovery) { f.state = 'idle'; f.chain = 0; f.lightsUsed = 0; }
+        if (f.mf >= m.startup + m.active + m.recovery) { advance(); f.state = 'idle'; f.chain = 0; f.lightsUsed = 0; }
         break;
       }
       case 'dash':
@@ -790,7 +793,7 @@ class Fight extends Phaser.Scene {
     if (f.state === 'attack') this.drawReach(g, f);
   }
 
-  // placeholder ground effects until the shared effects layer is drawn: Hanuman's stomp shockwave and KO dust
+  // placeholder ground effects until the shared effects layer is drawn: KO dust
   drawGroundFx(f) {
     const a = CONFIG.art[f.key], g = this.fxG, y = CONFIG.groundY + 4;
     const dust = (x, r, k, n) => {
@@ -799,12 +802,6 @@ class Fight extends Phaser.Scene {
         g.fillStyle(0xb09c7c, 0.5 * (1 - k)).fillEllipse(x + u * r, y - 4 - (1 - u * u) * 5 - k * 12 * (i % 3), s * 2, s * 1.3);
       }
     };
-    if (f.state === 'attack' && a[f.moveName] && a[f.moveName].stompFx && f.mf >= f.move.startup) {
-      const k = (f.mf - f.move.startup) / a[f.moveName].stompFx; if (k >= 1) return;
-      const r = f.move.range * (0.6 + 0.4 * Math.sqrt(k));     // the front stops at the attack's real reach
-      g.lineStyle(5, 0xffecb4, 1 - k).strokeEllipse(f.x, y, r * 2, r * 0.3);
-      dust(f.x, r * 0.95, k, 15);
-    }
     if (f.state === 'ko' && a.ko.dustAt) {
       const k = (this.frame - (f.reactStart || 0) - a.ko.dustAt) / 24;
       if (k >= 0 && k < 1) dust(f.x + f.facing * a.ko.dustX * 0.5, a.ko.dustX * (0.8 + k * 0.5), k, 9);
