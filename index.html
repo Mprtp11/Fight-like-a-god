@@ -122,7 +122,7 @@ const CONFIG = {
     }
   },
   // Phase 1.5 art test: both fighters painted
-  artVersion: '2026-12-31c',   // bump when sprites change so phones don't show cached art
+  artVersion: '2026-12-31j',   // bump when sprites change so phones don't show cached art
   art: {
     wukong: {
       scale: 1,               // sheets are pre-scaled so the body matches the 168 px hurtbox
@@ -177,7 +177,9 @@ const FOREST = {
   sway: [{ key: 'fs_sway_l', file: 'forest-sway-l.webp', x: 0, fw: 274, fh: 270 }, { key: 'fs_sway_r', file: 'forest-sway-r.webp', x: 1027, fw: 278, fh: 294 }],
   swayFrames: 24, swayHold: 10,     // branches: 24 drawings, 4 seconds a loop
   back: { x: -13, y: -12 }, floorY: 593, lean: 9,   // lean: how far the view slides as the fighters move (the floor never moves)
-  fall: { x: 326.6, y: 209, h: 194, speed: 1.3, tilt: 0.141 }, flag: { x: 984.2, y: 132, hold: 9, tilt: -0.213 },
+  fall: { x: 326.6, y: 209, h: 194, speed: 1.3, tilt: 0.141 }, waterAlpha: [0.6, 0.3],
+  tint: 0xd9ece8, leafColours: ['#e08a5a', '#c9774f', '#6f8f63'],   // sunset: moving fog and cloud wisps, drifting leaves
+  gust: { every: 560, len: 210 },   // a wind gust every few seconds: branches, leaves, fog and water all speed up together
   cloudSpeed: 0.09, fogSpeed: 0.14, leaves: 14,
 };
 const W = 1280, H = 720, STEP = 1000 / 60;
@@ -389,18 +391,18 @@ class ForestStage {
     const im = (key, x, y, depth, ox = 0.5, oy = 0.5) => scene.add.image(x, y, key).setOrigin(ox, oy).setDepth(depth);
     this.view = [im('fs_back', B.x, B.y, 0, 0, 0)];                                        // everything that slides with the view
     this.sway = F.sway.map(o => im(o.key, B.x + o.x, B.y, 0.1, 0, 0));
-    this.water = [0, 1].map(i => scene.add.tileSprite(F.fall.x, F.fall.y, 32, F.fall.h, 'fs_water').setOrigin(0.5, 0).setDepth(0.1).setAlpha(i ? 0.45 : 0.9).setRotation(F.fall.tilt));
-    this.flag = im('fs_flag0', F.flag.x, F.flag.y, 0.1, 0, 0).setRotation(F.flag.tilt);
-    this.view.push(...this.sway, ...this.water, this.flag); this.view.forEach(o => { o.homeX = o.x; });
+    this.water = [0, 1].map(i => scene.add.tileSprite(F.fall.x, F.fall.y, 32, F.fall.h, 'fs_water').setOrigin(0.5, 0).setDepth(0.1).setAlpha(F.waterAlpha[i]).setRotation(F.fall.tilt));
+    this.view.push(...this.sway, ...this.water); this.view.forEach(o => { o.homeX = o.x; });
     this.mist = [0, 1, 2, 3, 4].map(() => im('fs_mist', 0, 0, 0.2));
     this.clouds = [0, 1].map(i => im('fs_cloud', 0, [74, 112][i], 0.2).setScale([0.8, 0.6][i]));
     this.fog = [0, 1, 2].map(i => im('fs_fog', 0, [462, 500, 540][i], 0.2));
+    [...this.mist, ...this.clouds, ...this.fog].forEach(o => o.setTint(F.tint));
     im('fs_floor', 0, F.floorY, 0.4, 0, 0);
     this.leaves = Array.from({ length: F.leaves }, (_, i) => Object.assign(im('fs_leaf' + i % 3, 0, 0, i % 4 ? 0.3 : 0.5), { i }));
-    this.step(640);
+    this.tick = 0; this.wind = 0; this.extra = 0; this.move(640);
   }
 
-  // small pieces drawn in code: cloud, fog, mist, leaves, flag
+  // small pieces drawn in code: cloud, fog, mist, leaves
   makePieces(scene) {
     const tex = (key, w, h, fn) => { if (scene.textures.exists(key)) return; const t = scene.textures.createCanvas(key, w, h); fn(t.getContext()); t.refresh(); };
     const puffs = (w, h, n, rx, ry, rgb, a) => c => {
@@ -413,15 +415,17 @@ class ForestStage {
     tex('fs_cloud', 300, 60, puffs(300, 60, 14, 62, 17, '246,246,242', 0.38));
     tex('fs_fog', 520, 90, puffs(520, 90, 16, 130, 30, '214,225,230', 0.22));
     tex('fs_mist', 90, 50, puffs(90, 50, 6, 32, 17, '236,243,246', 0.4));
-    ['#8f9a72', '#a39a74', '#7f917c'].forEach((q, i) => tex('fs_leaf' + i, 14, 8, c => { c.fillStyle = q; c.beginPath(); c.moveTo(0, 4); c.quadraticCurveTo(7, -3, 14, 4); c.quadraticCurveTo(7, 11, 0, 4); c.fill(); }));
-    for (let i = 0; i < 6; i++) tex('fs_flag' + i, 38, 22, c => {      // torn flag, fixed at the pole
-      const w = (x, o) => o + Math.sin(x / 6 - i * Math.PI / 3) * 2.6 * x / 34;
-      c.fillStyle = '#5f7689'; c.beginPath(); c.moveTo(0, 4); for (let x = 0; x <= 36; x += 2) c.lineTo(x, w(x, 4));
-      c.lineTo(29, w(29, 9)); c.lineTo(35, w(35, 12)); c.lineTo(27, w(27, 14)); for (let x = 26; x >= 0; x -= 2) c.lineTo(x, w(x, 17)); c.fill();
-    });
+    FOREST.leafColours.forEach((q, i) => tex('fs_leaf' + i, 14, 8, c => { c.fillStyle = q; c.beginPath(); c.moveTo(0, 4); c.quadraticCurveTo(7, -3, 14, 4); c.quadraticCurveTo(7, 11, 0, 4); c.fill(); }));
   }
 
-  step(focusX) {                       // focusX: midpoint between the fighters
+  step(focusX) {                       // a gust runs the same movement faster for a moment
+    const G = FOREST.gust, g = ++this.tick % G.every;
+    this.wind += ((g < G.len ? Math.sin(g / G.len * Math.PI) : 0) - this.wind) * 0.08; this.extra += this.wind * 1.5;
+    while (this.extra >= 1) { this.extra--; this.move(focusX); }
+    this.move(focusX);
+  }
+
+  move(focusX) {                       // focusX: midpoint between the fighters
     const F = FOREST, f = ++this.f, clamp = Phaser.Math.Clamp;
     this.lean += (clamp((focusX - 640) / 400, -1, 1) - this.lean) * 0.05;
     const dx = -this.lean * F.lean;
@@ -437,7 +441,6 @@ class ForestStage {
     const drift = (o, t, x0, x1, a) => o.setX(x0 + (x1 - x0) * t + dx).setAlpha(Math.sin(t * Math.PI) * a);
     this.clouds.forEach((o, i) => drift(o, (f * F.cloudSpeed / 460 + i * 0.5 + 0.3) % 1, 410, 870, 0.8));
     this.fog.forEach((o, i) => drift(o, (f * F.fogSpeed * (1 + i * 0.3) / 420 + i * 0.37) % 1, 430, 850, 0.9));
-    this.flag.setTexture('fs_flag' + Math.floor(f / F.flag.hold) % 6);
     this.leaves.forEach(o => {
       const i = o.i, t = (f + i * 211) % 900, y = 60 + t * (0.55 + (i * 37 % 10) / 18), air = y < 606;
       o.setPosition((i * 397 + t * 0.45 + Math.sin(t / 34 + i * 2.4) * 24) % 1300, Math.min(y, 606)).setRotation(air ? Math.sin(t / 22 + i * 2.4) * 1.1 : 0.1)
