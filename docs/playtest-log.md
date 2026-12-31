@@ -2,6 +2,13 @@
 
 Findings from real play sessions, kept separate from design intent (`balance-spec.md`). Dated, short, point-form. Every balance change gets a line here.
 
+## 2026-12-31 — Forest stage goes in (build note, not a playtest)
+
+- Painted forest stage replaces the greybox background: flat stone floor with a brick face, snow peak, waterfall, castle ruin. Prototype standard
+- Moving parts: waterfall and mist, clouds, valley fog, castle flag, birds, branches, leaves, and a slight view shift as the fighters move
+- Look only. Floor line, stage walls and all balance numbers are unchanged
+- Names and hit counter got a dark edge so they read over the painting
+
 ## 2026-12-31 — Hanuman's new light combo goes in (build note, not a playtest)
 
 - Thrust > backhand gada swing > tall front kick > golf Heavy. The backhand replaces the palm strike (Light 2), the kick replaces the leaping stomp (Light 3). Both approved by the designer at prototype standard
