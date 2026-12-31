@@ -5,8 +5,9 @@ Findings from real play sessions, kept separate from design intent (`balance-spe
 ## 2026-12-31 — Forest stage goes in (build note, not a playtest)
 
 - Painted forest stage replaces the greybox background: flat stone floor with a brick face, snow peak, waterfall, castle ruin. Prototype standard
-- Moving parts: waterfall and mist, clouds, valley fog, castle flag, birds, branches, leaves, and a slight view shift as the fighters move
+- Moving parts: waterfall and mist, clouds, valley fog, castle flag, branches, leaves, and a slight view shift as the fighters move
 - Look only. Floor line, stage walls and all balance numbers are unchanged
+- Birds were tried and cut: the designer found them generic
 - Names and hit counter got a dark edge so they read over the painting
 
 ## 2026-12-31 — Hanuman's new light combo goes in (build note, not a playtest)
